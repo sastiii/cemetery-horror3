@@ -1,0 +1,133 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: #050608;
+  color: #e4e2dd;
+  font-family: "Georgia", "Times New Roman", serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#game-container {
+  position: relative;
+  width: 900px;
+  height: 500px;
+  border: 2px solid #262936;
+  box-shadow: 0 0 45px rgba(0, 0, 0, 0.95), 0 0 20px rgba(139, 18, 28, 0.2);
+  background-color: #090b10;
+  overflow: hidden;
+}
+
+#gameCanvas {
+  display: block;
+  width: 900px;
+  height: 500px;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at center, rgba(16, 18, 26, 0.84) 0%, rgba(5, 6, 9, 0.96) 100%);
+  z-index: 10;
+  text-align: center;
+  padding: 24px;
+}
+
+.overlay.active {
+  display: flex;
+}
+
+.title-content {
+  max-width: 560px;
+  animation: fadeIn 0.8s ease-out;
+}
+
+.eyebrow {
+  font-family: "Courier New", monospace;
+  font-size: 12px;
+  letter-spacing: 5px;
+  color: #9e2a2b;
+  margin-bottom: 12px;
+}
+
+.game-title {
+  font-size: 44px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #ece9e2;
+  text-shadow: 0 0 18px rgba(178, 34, 34, 0.55), 0 4px 12px rgba(0, 0, 0, 0.9);
+  margin-bottom: 16px;
+}
+
+.game-title span {
+  display: inline-block;
+  color: #b22222;
+  font-size: 30px;
+  letter-spacing: 1px;
+}
+
+.subtitle {
+  font-size: 16px;
+  line-height: 1.6;
+  color: #a9abb8;
+  margin-bottom: 30px;
+}
+
+#start-btn {
+  background: linear-gradient(180deg, #7a161b 0%, #4d0d11 100%);
+  color: #f3efe6;
+  border: 1px solid #a8282e;
+  padding: 14px 38px;
+  font-family: "Georgia", serif;
+  font-size: 18px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  box-shadow: 0 0 20px rgba(145, 22, 28, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+#start-btn:hover {
+  background: linear-gradient(180deg, #961b22 0%, #631116 100%);
+  box-shadow: 0 0 28px rgba(185, 32, 40, 0.7);
+  transform: translateY(-2px);
+}
+
+#start-btn:active {
+  transform: translateY(0);
+}
+
+.controls-hint {
+  margin-top: 26px;
+  font-family: "Courier New", monospace;
+  font-size: 13px;
+  color: #7c8091;
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+}
+
+.controls-hint strong {
+  color: #c8c5bc;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
