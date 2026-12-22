@@ -111,7 +111,10 @@
     r: 13,
     speed: 195,
     lives: 3,
-    invulnTimer: 0
+    invulnTimer: 0,
+    facing: "right",
+    isMoving: false,
+    walkTimer: 0
   };
 
   let activeLevel = null;
@@ -292,12 +295,28 @@
       dy *= inv;
     }
 
-    const nextX = clamp(player.x + dx * player.speed * dt, player.r + 12, CANVAS_WIDTH - player.r - 12);
+    player.isMoving = dx !== 0 || dy !== 0;
+    if (player.isMoving) {
+      player.walkTimer += dt * 11;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        player.facing = dx > 0 ? "right" : "left";
+      } else {
+        player.facing = dy > 0 ? "down" : "up";
+      }
+    } else {
+      player.walkTimer = 0;
+    }
+
+    const minBound = player.r + 14;
+    const maxX = CANVAS_WIDTH - player.r - 14;
+    const maxY = CANVAS_HEIGHT - player.r - 14;
+
+    const nextX = clamp(player.x + dx * player.speed * dt, minBound, maxX);
     if (!collidesWithObstacles(nextX, player.y, player.r)) {
       player.x = nextX;
     }
 
-    const nextY = clamp(player.y + dy * player.speed * dt, player.r + 12, CANVAS_HEIGHT - player.r - 12);
+    const nextY = clamp(player.y + dy * player.speed * dt, minBound, maxY);
     if (!collidesWithObstacles(player.x, nextY, player.r)) {
       player.y = nextY;
     }
@@ -694,14 +713,64 @@
       return;
     }
 
-    ctx.fillStyle = "#e6e1d6";
+    const stride = player.isMoving ? Math.sin(player.walkTimer) : 0;
+    const bob = player.isMoving ? Math.abs(Math.cos(player.walkTimer)) * 2 : 0;
+
+    ctx.save();
+    ctx.translate(player.x, player.y);
+
+    // Ground shadow
+    ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
     ctx.beginPath();
-    ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+    ctx.ellipse(0, 12, 11, 5, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.strokeStyle = "#8d99ae";
-    ctx.lineWidth = 2;
+    // Animated legs/boots
+    ctx.fillStyle = "#14161f";
+    ctx.fillRect(-6, 5 + stride * 3, 4, 7);
+    ctx.fillRect(2, 5 - stride * 3, 4, 7);
+
+    // Dark tattered cloak / trench coat
+    ctx.fillStyle = "#2b2d42";
+    ctx.beginPath();
+    ctx.moveTo(-9, -2 - bob);
+    ctx.lineTo(9, -2 - bob);
+    ctx.lineTo(11, 9 - bob);
+    ctx.lineTo(-11, 9 - bob);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = "#4a4e69";
+    ctx.lineWidth = 1.5;
     ctx.stroke();
+
+    // Hood / Head
+    ctx.fillStyle = "#1b1d2b";
+    ctx.beginPath();
+    ctx.arc(0, -6 - bob, 8, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pale face & directional eyes
+    if (player.facing !== "up") {
+      const eyeOffsetX = player.facing === "left" ? -3 : player.facing === "right" ? 3 : 0;
+      ctx.fillStyle = "#d8d4c8";
+      ctx.beginPath();
+      ctx.arc(eyeOffsetX * 0.5, -5 - bob, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#1a1a24";
+      ctx.fillRect(eyeOffsetX * 0.5 - 2.5, -6 - bob, 1.8, 2);
+      ctx.fillRect(eyeOffsetX * 0.5 + 1, -6 - bob, 1.8, 2);
+    }
+
+    // Held lantern in hand
+    const lx = player.facing === "left" ? -11 : player.facing === "right" ? 11 : 8;
+    const ly = 1 - bob + stride * 1.5;
+    ctx.fillStyle = "#fbbf24";
+    ctx.beginPath();
+    ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
   }
 
   function drawFog() {
