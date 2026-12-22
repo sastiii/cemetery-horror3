@@ -15,7 +15,7 @@
   // Three playable levels with connected pathway networks, narrow passages, and blocked paths
   const LEVELS = [
     {
-      name: "Level 1: The Outer Gates",
+      name: "Level 1: Haunted Entrance",
       playerStart: { x: 60, y: 250 },
       gate: { x: 830, y: 215, w: 38, h: 70 },
       lanternRadius: 185,
@@ -164,7 +164,8 @@
   let currentLevelIndex = 0;
   let lastTime = 0;
   let elapsedTime = 0;
-  let transitionTimer = 0;
+  let levelTimer = 0;
+  let score = 0;
 
   const keys = {};
 
@@ -231,6 +232,12 @@
       if (key === "r" && (gameState === GAME_STATES.GAME_OVER || gameState === GAME_STATES.VICTORY)) {
         startNewGame();
       }
+
+      if ((key === " " || key === "enter") && gameState === GAME_STATES.LEVEL_CLEAR) {
+        currentLevelIndex += 1;
+        loadLevel(currentLevelIndex);
+        gameState = GAME_STATES.PLAYING;
+      }
     });
 
     window.addEventListener("keyup", (e) => {
@@ -266,6 +273,7 @@
 
   function startNewGame() {
     player.lives = 3;
+    score = 0;
     currentLevelIndex = 0;
     loadLevel(currentLevelIndex);
     gameState = GAME_STATES.PLAYING;
@@ -301,6 +309,7 @@
     player.x = template.playerStart.x;
     player.y = template.playerStart.y;
     player.invulnTimer = 1.0;
+    levelTimer = 0;
   }
 
   function gameLoop(timestamp) {
@@ -317,19 +326,11 @@
   function update(dt) {
     updateFog(dt);
 
-    if (gameState === GAME_STATES.LEVEL_CLEAR) {
-      transitionTimer -= dt;
-      if (transitionTimer <= 0) {
-        currentLevelIndex += 1;
-        loadLevel(currentLevelIndex);
-        gameState = GAME_STATES.PLAYING;
-      }
-      return;
-    }
-
     if (gameState !== GAME_STATES.PLAYING) {
       return;
     }
+
+    levelTimer += dt;
 
     if (player.invulnTimer > 0) {
       player.invulnTimer -= dt;
@@ -469,6 +470,7 @@
       const dist = Math.hypot(player.x - lantern.x, player.y - lantern.y);
       if (dist < player.r + 14) {
         lantern.collected = true;
+        score += 100;
       } else {
         remaining += 1;
       }
@@ -534,9 +536,10 @@
 
     const g = activeLevel.gate;
     if (circleRectCollide(player.x, player.y, player.r, g.x, g.y, g.w, g.h)) {
+      const timeBonus = Math.max(100, 500 - Math.floor(levelTimer * 10));
+      score += timeBonus;
       if (currentLevelIndex < LEVELS.length - 1) {
         gameState = GAME_STATES.LEVEL_CLEAR;
-        transitionTimer = 1.8;
       } else {
         gameState = GAME_STATES.VICTORY;
       }
@@ -1115,21 +1118,40 @@
     ctx.fillStyle = "rgba(8, 10, 16, 0.72)";
     ctx.fillRect(14, 14, 872, 34);
 
-    ctx.font = "14px 'Courier New', monospace";
+    ctx.font = "13px 'Courier New', monospace";
     ctx.fillStyle = "#e4e2dd";
     ctx.textAlign = "left";
     ctx.fillText(activeLevel.name, 26, 36);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#fbbf24";
-    ctx.fillText(`Lanterns: ${collected}/${total}`, 470, 36);
+    ctx.fillText(`Lanterns: ${collected}/${total}`, 365, 36);
 
     ctx.fillStyle = activeLevel.gate.open ? "#68d391" : "#f87171";
-    ctx.fillText(activeLevel.gate.open ? "Gate: OPEN" : "Gate: LOCKED", 650, 36);
+    ctx.fillText(activeLevel.gate.open ? "Gate: OPEN" : "Gate: LOCKED", 505, 36);
+
+    ctx.fillStyle = "#93c5fd";
+    ctx.fillText(`Time: ${levelTimer.toFixed(1)}s`, 635, 36);
+
+    ctx.fillStyle = "#fcd34d";
+    ctx.fillText(`Score: ${score}`, 745, 36);
 
     ctx.textAlign = "right";
     ctx.fillStyle = "#fca5a5";
     ctx.fillText(`Lives: ${player.lives}`, 872, 36);
+
+    if (gameState === GAME_STATES.PLAYING && currentLevelIndex === 0) {
+      ctx.fillStyle = "rgba(8, 10, 16, 0.72)";
+      ctx.fillRect(14, CANVAS_HEIGHT - 36, 872, 24);
+      ctx.textAlign = "center";
+      ctx.font = "12px 'Courier New', monospace";
+      ctx.fillStyle = "#cbd5e1";
+      ctx.fillText(
+        "WASD / Arrows: Move  |  Collect Soul Lanterns to unlock EXIT  |  Avoid Ghosts & Purple Zones",
+        CANVAS_WIDTH / 2,
+        CANVAS_HEIGHT - 20
+      );
+    }
 
     if (gameState === GAME_STATES.PLAYING && activeLevel.shiftTimer <= 2.5) {
       ctx.textAlign = "center";
@@ -1140,11 +1162,15 @@
 
   function drawStateBanner() {
     if (gameState === GAME_STATES.LEVEL_CLEAR) {
-      drawCenteredBanner("GATE UNLOCKED", "Descending deeper into the cemetery...", "#68d391");
+      drawCenteredBanner(
+        "LEVEL COMPLETED",
+        `Time: ${levelTimer.toFixed(1)}s  |  Score: ${score}  |  Press SPACE or ENTER to continue`,
+        "#68d391"
+      );
     } else if (gameState === GAME_STATES.GAME_OVER) {
-      drawCenteredBanner("CONSUMED BY THE DARK", "Press R to restart", "#ef4444");
+      drawCenteredBanner("CONSUMED BY THE DARK", `Final Score: ${score}  |  Press R to restart`, "#ef4444");
     } else if (gameState === GAME_STATES.VICTORY) {
-      drawCenteredBanner("YOU ESCAPED THE CEMETERY", "All 3 levels cleared! Press R to play again", "#fbbf24");
+      drawCenteredBanner("YOU ESCAPED THE CEMETERY", `Final Score: ${score}  |  Press R to play again`, "#fbbf24");
     }
   }
 
