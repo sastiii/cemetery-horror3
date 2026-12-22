@@ -19,6 +19,7 @@
       playerStart: { x: 60, y: 250 },
       gate: { x: 830, y: 215, w: 38, h: 70 },
       lanternRadius: 185,
+      protectionCharges: 3,
       paths: [
         { id: "l1-start", x: 30, y: 215, w: 120, h: 70, type: "main", active: true },
         { id: "l1-top-v", x: 115, y: 55, w: 56, h: 170, type: "alt", active: true },
@@ -62,6 +63,7 @@
       playerStart: { x: 55, y: 430 },
       gate: { x: 830, y: 55, w: 38, h: 70 },
       lanternRadius: 165,
+      protectionCharges: 2,
       paths: [
         { id: "l2-start", x: 28, y: 395, w: 135, h: 68, type: "main", active: true },
         { id: "l2-west-v", x: 70, y: 60, w: 56, h: 350, type: "alt", active: true },
@@ -112,6 +114,7 @@
       playerStart: { x: 55, y: 250 },
       gate: { x: 835, y: 215, w: 38, h: 70 },
       lanternRadius: 150,
+      protectionCharges: 1,
       paths: [
         { id: "l3-start", x: 28, y: 215, w: 95, h: 70, type: "main", active: true },
         { id: "l3-w-v", x: 75, y: 55, w: 52, h: 395, type: "alt", active: true },
@@ -189,8 +192,14 @@
     invulnTimer: 0,
     facing: "right",
     isMoving: false,
-    walkTimer: 0
+    walkTimer: 0,
+    protectionCharges: 3,
+    protectionTimer: 0,
+    protectionCooldown: 0
   };
+
+  let feedbackMessage = "";
+  let feedbackTimer = 0;
 
   let activeLevel = null;
   let fogParticles = [];
@@ -252,6 +261,10 @@
 
       if (key === "e" && gameState === GAME_STATES.PLAYING) {
         tryActivateSwitch();
+      }
+
+      if (key === "q" && gameState === GAME_STATES.PLAYING) {
+        tryActivateProtection();
       }
     });
 
@@ -325,6 +338,11 @@
     player.x = template.playerStart.x;
     player.y = template.playerStart.y;
     player.invulnTimer = 1.0;
+    player.protectionCharges = template.protectionCharges;
+    player.protectionTimer = 0;
+    player.protectionCooldown = 0;
+    feedbackMessage = "";
+    feedbackTimer = 0;
     levelTimer = 0;
   }
 
@@ -350,6 +368,20 @@
 
     if (player.invulnTimer > 0) {
       player.invulnTimer -= dt;
+    }
+
+    if (player.protectionTimer > 0) {
+      player.protectionTimer -= dt;
+      if (player.protectionTimer <= 0) {
+        player.protectionTimer = 0;
+        player.protectionCooldown = 1.5;
+      }
+    } else if (player.protectionCooldown > 0) {
+      player.protectionCooldown = Math.max(0, player.protectionCooldown - dt);
+    }
+
+    if (feedbackTimer > 0) {
+      feedbackTimer -= dt;
     }
 
     updateShiftingPaths(dt);
@@ -459,6 +491,30 @@
     }
   }
 
+  function tryActivateProtection() {
+    if (player.protectionTimer > 0) {
+      showFeedback("WARD ALREADY ACTIVE");
+      return;
+    }
+    if (player.protectionCooldown > 0) {
+      showFeedback(`WARD COOLDOWN (${player.protectionCooldown.toFixed(1)}s)`);
+      return;
+    }
+    if (player.protectionCharges <= 0) {
+      showFeedback("NO PROTECTION LEFT!");
+      return;
+    }
+
+    player.protectionCharges -= 1;
+    player.protectionTimer = 3.0;
+    showFeedback("SOUL WARD ACTIVATED!");
+  }
+
+  function showFeedback(msg) {
+    feedbackMessage = msg;
+    feedbackTimer = 1.6;
+  }
+
   function tryActivateSwitch() {
     for (const sw of activeLevel.switches) {
       const dist = Math.hypot(player.x - sw.x, player.y - sw.y);
@@ -512,7 +568,7 @@
         gz.timer = gz.cycleInterval;
       }
 
-      if (gz.active && player.invulnTimer <= 0) {
+      if (gz.active && player.invulnTimer <= 0 && player.protectionTimer <= 0) {
         const dist = Math.hypot(player.x - gz.x, player.y - gz.y);
         if (dist < player.r + gz.r - 4) {
           player.lives -= 1;
@@ -583,7 +639,7 @@
         enemy.x = clamp(enemy.x + Math.sign(stepX || 1) * moveSpeed * 0.5 * dt, enemy.r + 16, CANVAS_WIDTH - enemy.r - 16);
       }
 
-      if (player.invulnTimer <= 0 && distToPlayer < player.r + enemy.r - 2) {
+      if (player.invulnTimer <= 0 && player.protectionTimer <= 0 && distToPlayer < player.r + enemy.r - 2) {
         player.lives -= 1;
         player.invulnTimer = 1.4;
         if (player.lives <= 0) {
@@ -1122,6 +1178,21 @@
     ctx.save();
     ctx.translate(player.x, player.y);
 
+    // Visual Soul Ward protection effect
+    if (player.protectionTimer > 0) {
+      const wardPulse = 2 + Math.sin(elapsedTime * 12) * 2;
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.9)";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r + 7 + wardPulse, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(56, 189, 248, 0.16)";
+      ctx.beginPath();
+      ctx.arc(0, 0, player.r + 7 + wardPulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
     // Ground shadow
     ctx.fillStyle = "rgba(0, 0, 0, 0.5)";
     ctx.beginPath();
@@ -1252,6 +1323,22 @@
     ctx.font = "12px 'Courier New', monospace";
     ctx.fillStyle = "#a7f3d0";
     ctx.fillText(`Switches: ${activeSwitches}/${activeLevel.switches.length}`, 26, 56);
+
+    ctx.fillStyle = player.protectionCharges > 0 ? "#38bdf8" : "#64748b";
+    const wardStatus =
+      player.protectionTimer > 0
+        ? `Ward [Q]: ACTIVE (${player.protectionTimer.toFixed(1)}s)`
+        : player.protectionCooldown > 0
+          ? `Ward [Q]: ${player.protectionCharges} (CD)`
+          : `Ward [Q]: ${player.protectionCharges}`;
+    ctx.fillText(wardStatus, 165, 56);
+
+    if (feedbackTimer > 0 && feedbackMessage) {
+      ctx.textAlign = "center";
+      ctx.font = "bold 13px 'Courier New', monospace";
+      ctx.fillStyle = "#38bdf8";
+      ctx.fillText(feedbackMessage, CANVAS_WIDTH / 2, 90);
+    }
 
     if (gameState === GAME_STATES.PLAYING && currentLevelIndex === 0) {
       ctx.fillStyle = "rgba(8, 10, 16, 0.72)";
