@@ -22,6 +22,7 @@
           <button id="start-btn" class="menu-btn primary" type="button">Play Game</button>
           <button id="instructions-btn" class="menu-btn" type="button">Instructions</button>
           <button id="level-select-btn" class="menu-btn" type="button">Level Selection</button>
+          <button id="settings-btn" class="menu-btn" type="button">Settings</button>
           <button id="exit-btn" class="menu-btn" type="button">Exit Game</button>
         </div>
       </div>
@@ -51,6 +52,29 @@
         <h2 class="panel-title">Level Selection</h2>
         <div id="level-list" class="level-list"></div>
         <button id="level-back-btn" class="menu-btn" type="button">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Settings Screen -->
+    <div id="settings-screen" class="overlay">
+      <div class="title-content panel-wide">
+        <p class="eyebrow">AUDIO &amp; PREFERENCES</p>
+        <h2 class="panel-title">Settings</h2>
+        <div class="settings-box">
+          <div class="setting-row">
+            <label for="bgm-volume">Background Music</label>
+            <input id="bgm-volume" type="range" min="0" max="100" value="45" />
+          </div>
+          <div class="setting-row">
+            <label for="sfx-volume">Sound Effects</label>
+            <input id="sfx-volume" type="range" min="0" max="100" value="70" />
+          </div>
+          <div class="setting-row">
+            <span>Audio Status</span>
+            <button id="mute-toggle-btn" class="menu-btn" type="button">Mute</button>
+          </div>
+        </div>
+        <button id="settings-back-btn" class="menu-btn" type="button">Back to Menu</button>
       </div>
     </div>
 

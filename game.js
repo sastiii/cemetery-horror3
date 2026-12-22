@@ -188,6 +188,7 @@
   let startBtnEl;
   let instructionsScreenEl;
   let levelSelectScreenEl;
+  let settingsScreenEl;
   let exitScreenEl;
   let levelListEl;
   let endScreenEl;
@@ -197,6 +198,16 @@
   let restartBtnEl;
 
   let unlockedLevel = Number(localStorage.getItem("cemeteryPathUnlockedLevel") || "0");
+
+  // Audio state (Web Audio API)
+  let audioCtx = null;
+  let bgmGain = null;
+  let sfxGain = null;
+  let bgmStarted = false;
+  let bgmVolume = Number(localStorage.getItem("cemeteryBgmVol") ?? "0.45");
+  let sfxVolume = Number(localStorage.getItem("cemeterySfxVol") ?? "0.70");
+  let isMuted = localStorage.getItem("cemeteryMuted") === "true";
+  let stepSoundTimer = 0;
 
   let gameState = GAME_STATES.TITLE;
   let currentLevelIndex = 0;
@@ -250,6 +261,7 @@
     startBtnEl = document.getElementById("start-btn");
     instructionsScreenEl = document.getElementById("instructions-screen");
     levelSelectScreenEl = document.getElementById("level-select-screen");
+    settingsScreenEl = document.getElementById("settings-screen");
     exitScreenEl = document.getElementById("exit-screen");
     levelListEl = document.getElementById("level-list");
     endScreenEl = document.getElementById("end-screen");
@@ -280,7 +292,36 @@
       showOverlay(levelSelectScreenEl);
     });
     document.getElementById("level-back-btn").addEventListener("click", () => showOverlay(titleScreenEl));
+    document.getElementById("settings-btn").addEventListener("click", () => showOverlay(settingsScreenEl));
+    document.getElementById("settings-back-btn").addEventListener("click", () => showOverlay(titleScreenEl));
     document.getElementById("exit-btn").addEventListener("click", () => showOverlay(exitScreenEl));
+
+    const bgmSlider = document.getElementById("bgm-volume");
+    const sfxSlider = document.getElementById("sfx-volume");
+    const muteBtn = document.getElementById("mute-toggle-btn");
+
+    bgmSlider.value = String(Math.round(bgmVolume * 100));
+    sfxSlider.value = String(Math.round(sfxVolume * 100));
+    muteBtn.textContent = isMuted ? "Unmute" : "Mute";
+
+    bgmSlider.addEventListener("input", (e) => {
+      bgmVolume = Number(e.target.value) / 100;
+      localStorage.setItem("cemeteryBgmVol", String(bgmVolume));
+      updateAudioGains();
+    });
+
+    sfxSlider.addEventListener("input", (e) => {
+      sfxVolume = Number(e.target.value) / 100;
+      localStorage.setItem("cemeterySfxVol", String(sfxVolume));
+      updateAudioGains();
+    });
+
+    muteBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      localStorage.setItem("cemeteryMuted", String(isMuted));
+      muteBtn.textContent = isMuted ? "Unmute" : "Mute";
+      updateAudioGains();
+    });
     document.getElementById("exit-return-btn").addEventListener("click", () => showOverlay(titleScreenEl));
     document.getElementById("end-menu-btn").addEventListener("click", () => {
       gameState = GAME_STATES.TITLE;
@@ -350,7 +391,7 @@
   }
 
   function showOverlay(targetEl) {
-    [titleScreenEl, instructionsScreenEl, levelSelectScreenEl, exitScreenEl, endScreenEl].forEach((el) => {
+    [titleScreenEl, instructionsScreenEl, levelSelectScreenEl, settingsScreenEl, exitScreenEl, endScreenEl].forEach((el) => {
       el.classList.toggle("active", el === targetEl);
     });
   }
@@ -372,6 +413,7 @@
   }
 
   function startLevel(index) {
+    ensureAudio();
     player.lives = 3;
     score = 0;
     currentLevelIndex = index;
@@ -385,6 +427,11 @@
   }
 
   function triggerEndScreen(isVictory, reason) {
+    if (isVictory) {
+      playLevelClearSound();
+    } else {
+      playGameOverSound();
+    }
     gameState = isVictory ? GAME_STATES.VICTORY : GAME_STATES.GAME_OVER;
     endEyebrowEl.textContent = isVictory ? "VICTORY" : "GAME OVER";
     endTitleEl.textContent = reason;
@@ -498,6 +545,7 @@
 
     activeLevel.shiftTimer = activeLevel.shiftInterval;
     ensurePlayerOnValidPath();
+    playPathShift();
   }
 
   function ensurePlayerOnValidPath() {
@@ -559,6 +607,11 @@
     player.isMoving = dx !== 0 || dy !== 0;
     if (player.isMoving) {
       player.walkTimer += dt * 11;
+      stepSoundTimer -= dt;
+      if (stepSoundTimer <= 0) {
+        playFootstep();
+        stepSoundTimer = 0.32;
+      }
       if (Math.abs(dx) >= Math.abs(dy)) {
         player.facing = dx > 0 ? "right" : "left";
       } else {
@@ -643,25 +696,95 @@
     }
   }
 
-  function playSwitchSound(isOn) {
+  function ensureAudio() {
     try {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return;
-      const audioCtx = new AudioCtx();
+      if (!audioCtx) {
+        audioCtx = new AudioCtx();
+        bgmGain = audioCtx.createGain();
+        sfxGain = audioCtx.createGain();
+        bgmGain.connect(audioCtx.destination);
+        sfxGain.connect(audioCtx.destination);
+        updateAudioGains();
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume();
+      }
+      if (!bgmStarted) {
+        bgmStarted = true;
+        // Eerie low horror ambient drone
+        const drone1 = audioCtx.createOscillator();
+        const drone2 = audioCtx.createOscillator();
+        drone1.type = "sine";
+        drone2.type = "triangle";
+        drone1.frequency.value = 55;
+        drone2.frequency.value = 82.4;
+        const droneGain = audioCtx.createGain();
+        droneGain.gain.value = 0.12;
+        drone1.connect(droneGain);
+        drone2.connect(droneGain);
+        droneGain.connect(bgmGain);
+        drone1.start();
+        drone2.start();
+      }
+    } catch (_) {
+      // Audio unavailable; game remains fully playable
+    }
+  }
+
+  function updateAudioGains() {
+    if (!audioCtx || !bgmGain || !sfxGain) return;
+    bgmGain.gain.value = isMuted ? 0 : bgmVolume;
+    sfxGain.gain.value = isMuted ? 0 : sfxVolume;
+  }
+
+  function playTone(freq, endFreq, duration, type, volume) {
+    if (!audioCtx || !sfxGain || isMuted || sfxVolume <= 0) return;
+    try {
+      const now = audioCtx.currentTime;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(isOn ? 180 : 130, audioCtx.currentTime);
-      osc.frequency.exponentialRampToValueAtTime(isOn ? 320 : 95, audioCtx.currentTime + 0.16);
-      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+      gain.gain.setValueAtTime(volume, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
-      osc.start();
-      osc.stop(audioCtx.currentTime + 0.18);
+      gain.connect(sfxGain);
+      osc.start(now);
+      osc.stop(now + duration);
     } catch (_) {
-      // Ignore audio errors if blocked by browser autoplay policy
+      // Ignore audio errors
     }
+  }
+
+  function playSwitchSound(isOn) {
+    playTone(isOn ? 180 : 130, isOn ? 320 : 95, 0.16, "triangle", 0.16);
+  }
+
+  function playFootstep() {
+    playTone(85, 45, 0.06, "sine", 0.06);
+  }
+
+  function playGhostDetect() {
+    playTone(440, 220, 0.25, "sawtooth", 0.08);
+  }
+
+  function playPathShift() {
+    playTone(95, 55, 0.3, "triangle", 0.12);
+  }
+
+  function playLanternSound() {
+    playTone(520, 780, 0.2, "sine", 0.12);
+  }
+
+  function playLevelClearSound() {
+    playTone(330, 660, 0.35, "triangle", 0.14);
+  }
+
+  function playGameOverSound() {
+    playTone(190, 65, 0.5, "sawtooth", 0.14);
   }
 
   function updateGhostZones(dt) {
@@ -695,6 +818,7 @@
       if (dist < player.r + 14) {
         lantern.collected = true;
         score += 100;
+        playLanternSound();
       } else {
         remaining += 1;
       }
@@ -710,6 +834,9 @@
     for (const enemy of activeLevel.enemies) {
       const distToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
       const canDetect = enemy.chaseRange > 0 && distToPlayer < enemy.chaseRange;
+      if (canDetect && !enemy.chasing) {
+        playGhostDetect();
+      }
       enemy.chasing = canDetect;
 
       let targetX;
@@ -770,6 +897,7 @@
         localStorage.setItem("cemeteryPathUnlockedLevel", String(unlockedLevel));
       }
       if (currentLevelIndex < LEVELS.length - 1) {
+        playLevelClearSound();
         gameState = GAME_STATES.LEVEL_CLEAR;
       } else {
         triggerEndScreen(true, "YOU ESCAPED THE CEMETERY");
