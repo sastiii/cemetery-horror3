@@ -52,6 +52,9 @@
       ghostZones: [
         { x: 265, y: 250, r: 26, active: false, timer: 2.5, cycleInterval: 5.5 },
         { x: 495, y: 82, r: 28, active: true, timer: 3.0, cycleInterval: 6.0 }
+      ],
+      switches: [
+        { x: 145, y: 250, r: 16, targetPathIds: ["l1-mid-narrow"], activated: false, anim: 0, label: "Ancient Lever" }
       ]
     },
     {
@@ -98,6 +101,10 @@
         { x: 185, y: 425, r: 28, active: false, timer: 2.0, cycleInterval: 5.0 },
         { x: 315, y: 248, r: 26, active: true, timer: 2.8, cycleInterval: 5.2 },
         { x: 525, y: 248, r: 28, active: false, timer: 3.5, cycleInterval: 5.5 }
+      ],
+      switches: [
+        { x: 145, y: 425, r: 16, targetPathIds: ["l2-mid-h"], activated: false, anim: 0, label: "Crypt Lever" },
+        { x: 425, y: 248, r: 16, targetPathIds: ["l2-east-h"], activated: false, anim: 0, label: "Gate Mechanism" }
       ]
     },
     {
@@ -151,6 +158,10 @@
         { x: 315, y: 250, r: 25, active: true, timer: 2.5, cycleInterval: 4.8 },
         { x: 475, y: 250, r: 26, active: false, timer: 3.0, cycleInterval: 5.0 },
         { x: 645, y: 250, r: 28, active: true, timer: 2.2, cycleInterval: 5.2 }
+      ],
+      switches: [
+        { x: 100, y: 250, r: 16, targetPathIds: ["l3-mid-1"], activated: false, anim: 0, label: "Abyss Lever" },
+        { x: 390, y: 250, r: 16, targetPathIds: ["l3-mid-3"], activated: false, anim: 0, label: "Crypt Mechanism" }
       ]
     }
   ];
@@ -238,6 +249,10 @@
         loadLevel(currentLevelIndex);
         gameState = GAME_STATES.PLAYING;
       }
+
+      if (key === "e" && gameState === GAME_STATES.PLAYING) {
+        tryActivateSwitch();
+      }
     });
 
     window.addEventListener("keyup", (e) => {
@@ -303,7 +318,8 @@
       obstacles: template.obstacles.map((o) => ({ ...o })),
       lanterns: template.lanterns.map((l) => ({ ...l, collected: false })),
       enemies: template.enemies.map((e) => ({ ...e })),
-      ghostZones: template.ghostZones.map((gz) => ({ ...gz }))
+      ghostZones: template.ghostZones.map((gz) => ({ ...gz })),
+      switches: template.switches.map((sw) => ({ ...sw }))
     };
 
     player.x = template.playerStart.x;
@@ -337,6 +353,7 @@
     }
 
     updateShiftingPaths(dt);
+    updateSwitches(dt);
     updateGhostZones(dt);
     updatePlayer(dt);
     updateLanterns();
@@ -439,6 +456,51 @@
     const nextY = clamp(player.y + dy * player.speed * dt, minBound, maxY);
     if (isOnValidPath(player.x, nextY) && !collidesWithObstacles(player.x, nextY, player.r)) {
       player.y = nextY;
+    }
+  }
+
+  function tryActivateSwitch() {
+    for (const sw of activeLevel.switches) {
+      const dist = Math.hypot(player.x - sw.x, player.y - sw.y);
+      if (dist <= player.r + sw.r + 16) {
+        sw.activated = !sw.activated;
+        for (const seg of activeLevel.paths) {
+          if (sw.targetPathIds.includes(seg.id)) {
+            seg.active = !seg.active;
+          }
+        }
+        ensurePlayerOnValidPath();
+        playSwitchSound(sw.activated);
+        break;
+      }
+    }
+  }
+
+  function updateSwitches(dt) {
+    for (const sw of activeLevel.switches) {
+      const target = sw.activated ? 1 : 0;
+      sw.anim += (target - sw.anim) * Math.min(1, dt * 10);
+    }
+  }
+
+  function playSwitchSound(isOn) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const audioCtx = new AudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(isOn ? 180 : 130, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(isOn ? 320 : 95, audioCtx.currentTime + 0.16);
+      gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.18);
+    } catch (_) {
+      // Ignore audio errors if blocked by browser autoplay policy
     }
   }
 
@@ -579,6 +641,7 @@
 
   function render() {
     drawGround();
+    drawSwitches();
     drawGhostZones();
     drawGate();
     drawObstacles();
@@ -847,6 +910,50 @@
       ctx.beginPath();
       ctx.arc(obs.x + obs.w / 2, obs.y + obs.h - 6, 18, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  function drawSwitches() {
+    for (const sw of activeLevel.switches) {
+      const dist = Math.hypot(player.x - sw.x, player.y - sw.y);
+      const isNearby = dist <= player.r + sw.r + 16;
+
+      ctx.save();
+      ctx.translate(sw.x, sw.y);
+
+      // Stone pedestal
+      ctx.fillStyle = "#242938";
+      ctx.fillRect(-10, -8, 20, 16);
+      ctx.strokeStyle = sw.activated ? "#68d391" : "#64748b";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(-10, -8, 20, 16);
+
+      // Animated lever arm
+      const angle = -0.6 + sw.anim * 1.2;
+      ctx.save();
+      ctx.rotate(angle);
+      ctx.strokeStyle = "#cbd5e1";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, 4);
+      ctx.lineTo(0, -13);
+      ctx.stroke();
+
+      ctx.fillStyle = sw.activated ? "#68d391" : "#f87171";
+      ctx.beginPath();
+      ctx.arc(0, -13, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Interaction indicator when player is nearby
+      if (isNearby && gameState === GAME_STATES.PLAYING) {
+        ctx.font = "bold 11px 'Courier New', monospace";
+        ctx.fillStyle = "#fde047";
+        ctx.textAlign = "center";
+        ctx.fillText("[E] Toggle", 0, -20);
+      }
+
+      ctx.restore();
     }
   }
 
@@ -1139,6 +1246,12 @@
     ctx.textAlign = "right";
     ctx.fillStyle = "#fca5a5";
     ctx.fillText(`Lives: ${player.lives}`, 872, 36);
+
+    const activeSwitches = activeLevel.switches.filter((s) => s.activated).length;
+    ctx.textAlign = "left";
+    ctx.font = "12px 'Courier New', monospace";
+    ctx.fillStyle = "#a7f3d0";
+    ctx.fillText(`Switches: ${activeSwitches}/${activeLevel.switches.length}`, 26, 56);
 
     if (gameState === GAME_STATES.PLAYING && currentLevelIndex === 0) {
       ctx.fillStyle = "rgba(8, 10, 16, 0.72)";
