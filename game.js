@@ -46,8 +46,8 @@
         { x: 605, y: 420 }
       ],
       enemies: [
-        { x: 375, y: 130, vx: 0, vy: 115, r: 15, chaseRange: 0 },
-        { x: 605, y: 370, vx: 0, vy: -125, r: 15, chaseRange: 0 }
+        { x: 375, y: 115, speed: 115, r: 15, behavior: "patrol", chaseRange: 0, waypoints: [{ x: 375, y: 115 }, { x: 375, y: 385 }], wpIndex: 1 },
+        { x: 605, y: 385, speed: 125, r: 15, behavior: "patrol", chaseRange: 0, waypoints: [{ x: 605, y: 385 }, { x: 605, y: 115 }], wpIndex: 1 }
       ],
       ghostZones: [
         { x: 265, y: 250, r: 26, active: false, timer: 2.5, cycleInterval: 5.5 },
@@ -90,9 +90,9 @@
         { x: 602, y: 90 }
       ],
       enemies: [
-        { x: 245, y: 110, vx: 0, vy: 145, r: 15, chaseRange: 0 },
-        { x: 425, y: 360, vx: 0, vy: -155, r: 15, chaseRange: 110 },
-        { x: 602, y: 210, vx: 0, vy: -130, r: 16, chaseRange: 120 }
+        { x: 245, y: 90, speed: 140, r: 15, behavior: "patrol", chaseRange: 0, waypoints: [{ x: 245, y: 90 }, { x: 245, y: 400 }], wpIndex: 1 },
+        { x: 425, y: 400, speed: 150, r: 15, behavior: "stalker", chaseRange: 125, waypoints: [{ x: 425, y: 400 }, { x: 425, y: 100 }], wpIndex: 1 },
+        { x: 602, y: 245, speed: 135, r: 16, behavior: "stalker", chaseRange: 135, waypoints: [{ x: 602, y: 90 }, { x: 602, y: 250 }], wpIndex: 0 }
       ],
       ghostZones: [
         { x: 185, y: 425, r: 28, active: false, timer: 2.0, cycleInterval: 5.0 },
@@ -141,10 +141,10 @@
         { x: 710, y: 250 }
       ],
       enemies: [
-        { x: 240, y: 120, vx: 0, vy: 165, r: 15, chaseRange: 110 },
-        { x: 390, y: 380, vx: 0, vy: -175, r: 15, chaseRange: 130 },
-        { x: 556, y: 150, vx: 0, vy: 170, r: 16, chaseRange: 140 },
-        { x: 700, y: 250, vx: 120, vy: 0, r: 17, chaseRange: 150 }
+        { x: 240, y: 90, speed: 165, r: 15, behavior: "stalker", chaseRange: 140, waypoints: [{ x: 240, y: 90 }, { x: 240, y: 410 }], wpIndex: 1 },
+        { x: 390, y: 410, speed: 175, r: 15, behavior: "stalker", chaseRange: 155, waypoints: [{ x: 390, y: 410 }, { x: 390, y: 90 }], wpIndex: 1 },
+        { x: 556, y: 140, speed: 180, r: 16, behavior: "phantom", chaseRange: 165, waypoints: [{ x: 556, y: 140 }, { x: 556, y: 420 }], wpIndex: 1 },
+        { x: 700, y: 250, speed: 190, r: 17, behavior: "phantom", chaseRange: 175, waypoints: [{ x: 590, y: 250 }, { x: 800, y: 250 }], wpIndex: 1 }
       ],
       ghostZones: [
         { x: 175, y: 250, r: 25, active: false, timer: 2.0, cycleInterval: 4.8 },
@@ -482,42 +482,41 @@
   function updateEnemies(dt) {
     for (const enemy of activeLevel.enemies) {
       const distToPlayer = Math.hypot(player.x - enemy.x, player.y - enemy.y);
+      const canDetect = enemy.chaseRange > 0 && distToPlayer < enemy.chaseRange;
+      enemy.chasing = canDetect;
 
-      if (enemy.chaseRange > 0 && distToPlayer < enemy.chaseRange) {
-        const angle = Math.atan2(player.y - enemy.y, player.x - enemy.x);
-        const speed = Math.hypot(enemy.vx, enemy.vy) * 0.92;
-        const stepX = Math.cos(angle) * speed * dt;
-        const stepY = Math.sin(angle) * speed * dt;
+      let targetX;
+      let targetY;
+      let moveSpeed = enemy.speed;
 
-        if (!collidesWithObstacles(enemy.x + stepX, enemy.y, enemy.r)) {
-          enemy.x += stepX;
-        }
-        if (!collidesWithObstacles(enemy.x, enemy.y + stepY, enemy.r)) {
-          enemy.y += stepY;
-        }
+      if (canDetect) {
+        targetX = player.x;
+        targetY = player.y;
+        moveSpeed = enemy.behavior === "phantom" ? enemy.speed * 1.05 : enemy.speed * 0.92;
       } else {
-        const nextX = enemy.x + enemy.vx * dt;
-        const nextY = enemy.y + enemy.vy * dt;
-
-        if (
-          nextX < enemy.r + 16 ||
-          nextX > CANVAS_WIDTH - enemy.r - 16 ||
-          collidesWithObstacles(nextX, enemy.y, enemy.r)
-        ) {
-          enemy.vx *= -1;
-        } else {
-          enemy.x = nextX;
+        const wp = enemy.waypoints[enemy.wpIndex];
+        targetX = wp.x;
+        targetY = wp.y;
+        if (Math.hypot(targetX - enemy.x, targetY - enemy.y) < 6) {
+          enemy.wpIndex = (enemy.wpIndex + 1) % enemy.waypoints.length;
         }
+      }
 
-        if (
-          nextY < enemy.r + 16 ||
-          nextY > CANVAS_HEIGHT - enemy.r - 16 ||
-          collidesWithObstacles(enemy.x, nextY, enemy.r)
-        ) {
-          enemy.vy *= -1;
-        } else {
-          enemy.y = nextY;
-        }
+      const angle = Math.atan2(targetY - enemy.y, targetX - enemy.x);
+      const stepX = Math.cos(angle) * moveSpeed * dt;
+      const stepY = Math.sin(angle) * moveSpeed * dt;
+
+      // Axis-separated movement with obstacle avoidance so ghosts never get stuck
+      if (!collidesWithObstacles(enemy.x + stepX, enemy.y, enemy.r)) {
+        enemy.x = clamp(enemy.x + stepX, enemy.r + 16, CANVAS_WIDTH - enemy.r - 16);
+      } else if (canDetect) {
+        enemy.y = clamp(enemy.y + Math.sign(stepY || 1) * moveSpeed * 0.5 * dt, enemy.r + 16, CANVAS_HEIGHT - enemy.r - 16);
+      }
+
+      if (!collidesWithObstacles(enemy.x, enemy.y + stepY, enemy.r)) {
+        enemy.y = clamp(enemy.y + stepY, enemy.r + 16, CANVAS_HEIGHT - enemy.r - 16);
+      } else if (canDetect) {
+        enemy.x = clamp(enemy.x + Math.sign(stepX || 1) * moveSpeed * 0.5 * dt, enemy.r + 16, CANVAS_WIDTH - enemy.r - 16);
       }
 
       if (player.invulnTimer <= 0 && distToPlayer < player.r + enemy.r - 2) {
@@ -955,26 +954,50 @@
 
   function drawEnemies() {
     for (const e of activeLevel.enemies) {
-      const hover = Math.sin(elapsedTime * 6 + e.x) * 2.5;
-      const grad = ctx.createRadialGradient(e.x, e.y + hover, 2, e.x, e.y + hover, e.r + 10);
-      grad.addColorStop(0, "rgba(220, 38, 38, 0.9)");
-      grad.addColorStop(0.6, "rgba(127, 29, 29, 0.45)");
-      grad.addColorStop(1, "rgba(127, 29, 29, 0)");
+      const hover = Math.sin(elapsedTime * 6 + e.x) * 3;
+      const wave = Math.sin(elapsedTime * 9 + e.y) * 2.5;
+      const gx = e.x;
+      const gy = e.y + hover;
 
+      ctx.save();
+      ctx.translate(gx, gy);
+
+      // Spectral aura
+      const auraColor = e.chasing ? "rgba(239, 68, 68, 0.75)" : e.behavior === "phantom" ? "rgba(168, 85, 247, 0.65)" : "rgba(125, 211, 252, 0.5)";
+      const grad = ctx.createRadialGradient(0, 0, 2, 0, 0, e.r + 12);
+      grad.addColorStop(0, auraColor);
+      grad.addColorStop(1, "rgba(0, 0, 0, 0)");
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.arc(e.x, e.y + hover, e.r + 10, 0, Math.PI * 2);
+      ctx.arc(0, 0, e.r + 12, 0, Math.PI * 2);
       ctx.fill();
 
-      ctx.fillStyle = "#d9383a";
+      // Ghostly body with wavy tattered tail
+      ctx.fillStyle = e.chasing ? "#b91c1c" : e.behavior === "phantom" ? "#6b21a8" : "#334155";
       ctx.beginPath();
-      ctx.arc(e.x, e.y + hover, e.r - 2, 0, Math.PI * 2);
+      ctx.arc(0, -2, e.r - 2, Math.PI, 0);
+      ctx.lineTo(e.r - 2, e.r - 2);
+      ctx.lineTo(e.r * 0.45, e.r - 6 + wave);
+      ctx.lineTo(0, e.r - 1 - wave);
+      ctx.lineTo(-e.r * 0.45, e.r - 6 + wave);
+      ctx.lineTo(-(e.r - 2), e.r - 2);
+      ctx.closePath();
       ctx.fill();
 
       // Glowing eyes
-      ctx.fillStyle = "#fff1f2";
-      ctx.fillRect(e.x - 5, e.y + hover - 3, 3, 3);
-      ctx.fillRect(e.x + 2, e.y + hover - 3, 3, 3);
+      ctx.fillStyle = e.chasing ? "#fef08a" : "#e0f2fe";
+      ctx.fillRect(-5, -4, 3.2, 3.2);
+      ctx.fillRect(2, -4, 3.2, 3.2);
+
+      // Detection indicator when chasing
+      if (e.chasing) {
+        ctx.font = "bold 12px 'Courier New', monospace";
+        ctx.fillStyle = "#fca5a5";
+        ctx.textAlign = "center";
+        ctx.fillText("!", 0, -e.r - 4);
+      }
+
+      ctx.restore();
     }
   }
 
