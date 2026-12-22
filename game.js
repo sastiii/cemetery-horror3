@@ -12,28 +12,42 @@
     VICTORY: "victory"
   };
 
-  // Three playable levels with distinct layouts, lantern goals, and wraith patrols
+  // Three playable levels with connected pathway networks, narrow passages, and blocked paths
   const LEVELS = [
     {
       name: "Level 1: The Outer Gates",
       playerStart: { x: 60, y: 250 },
       gate: { x: 830, y: 215, w: 38, h: 70 },
       lanternRadius: 185,
+      paths: [
+        { id: "l1-start", x: 30, y: 215, w: 120, h: 70, type: "main", active: true },
+        { id: "l1-top-v", x: 115, y: 55, w: 56, h: 170, type: "alt", active: true },
+        { id: "l1-top-h", x: 115, y: 55, w: 520, h: 56, type: "alt", active: true },
+        { id: "l1-mid-narrow", x: 140, y: 232, w: 260, h: 36, type: "narrow", active: true },
+        { id: "l1-bot-v", x: 115, y: 275, w: 56, h: 170, type: "alt", active: true },
+        { id: "l1-bot-h", x: 115, y: 392, w: 520, h: 56, type: "alt", active: true },
+        { id: "l1-center-v", x: 350, y: 95, w: 54, h: 310, type: "main", active: true },
+        { id: "l1-east-v", x: 580, y: 95, w: 56, h: 310, type: "main", active: true },
+        { id: "l1-exit", x: 620, y: 215, w: 255, h: 70, type: "main", active: true }
+      ],
+      blockedPaths: [
+        { x: 404, y: 396, w: 68, h: 48, label: "BLOCKED" }
+      ],
       obstacles: [
-        { x: 200, y: 80, w: 46, h: 90 },
-        { x: 200, y: 310, w: 46, h: 100 },
+        { x: 200, y: 120, w: 46, h: 80 },
+        { x: 200, y: 290, w: 46, h: 85 },
         { x: 430, y: 175, w: 54, h: 140 },
-        { x: 650, y: 70, w: 48, h: 110 },
-        { x: 650, y: 320, w: 48, h: 110 }
+        { x: 670, y: 75, w: 48, h: 110 },
+        { x: 670, y: 315, w: 48, h: 110 }
       ],
       lanterns: [
-        { x: 150, y: 75 },
-        { x: 455, y: 95 },
-        { x: 600, y: 420 }
+        { x: 145, y: 82 },
+        { x: 455, y: 82 },
+        { x: 605, y: 420 }
       ],
       enemies: [
-        { x: 320, y: 110, vx: 0, vy: 115, r: 15, chaseRange: 0 },
-        { x: 560, y: 380, vx: 0, vy: -125, r: 15, chaseRange: 0 }
+        { x: 375, y: 130, vx: 0, vy: 115, r: 15, chaseRange: 0 },
+        { x: 605, y: 370, vx: 0, vy: -125, r: 15, chaseRange: 0 }
       ]
     },
     {
@@ -41,24 +55,40 @@
       playerStart: { x: 55, y: 430 },
       gate: { x: 830, y: 55, w: 38, h: 70 },
       lanternRadius: 165,
+      paths: [
+        { id: "l2-start", x: 28, y: 395, w: 135, h: 68, type: "main", active: true },
+        { id: "l2-west-v", x: 70, y: 60, w: 56, h: 350, type: "alt", active: true },
+        { id: "l2-top-h", x: 70, y: 60, w: 220, h: 54, type: "alt", active: true },
+        { id: "l2-mid-h", x: 115, y: 225, w: 330, h: 46, type: "narrow", active: true },
+        { id: "l2-bot-h", x: 150, y: 398, w: 320, h: 54, type: "main", active: true },
+        { id: "l2-c1-v", x: 220, y: 60, w: 54, h: 355, type: "main", active: true },
+        { id: "l2-c2-v", x: 400, y: 75, w: 54, h: 375, type: "alt", active: true },
+        { id: "l2-east-h", x: 440, y: 228, w: 190, h: 42, type: "narrow", active: true },
+        { id: "l2-east-v", x: 575, y: 65, w: 56, h: 205, type: "main", active: true },
+        { id: "l2-exit", x: 575, y: 60, w: 298, h: 62, type: "main", active: true }
+      ],
+      blockedPaths: [
+        { x: 575, y: 270, w: 56, h: 72, label: "BLOCKED" },
+        { x: 274, y: 60, w: 52, h: 54, label: "BLOCKED" }
+      ],
       obstacles: [
-        { x: 160, y: 140, w: 48, h: 220 },
-        { x: 320, y: 45, w: 50, h: 130 },
-        { x: 320, y: 290, w: 50, h: 165 },
-        { x: 500, y: 135, w: 54, h: 210 },
-        { x: 675, y: 45, w: 48, h: 145 },
-        { x: 675, y: 295, w: 48, h: 155 }
+        { x: 150, y: 135, w: 48, h: 75 },
+        { x: 320, y: 135, w: 50, h: 75 },
+        { x: 320, y: 290, w: 50, h: 95 },
+        { x: 490, y: 120, w: 54, h: 95 },
+        { x: 675, y: 155, w: 48, h: 125 },
+        { x: 675, y: 315, w: 48, h: 135 }
       ],
       lanterns: [
-        { x: 95, y: 80 },
-        { x: 245, y: 250 },
+        { x: 98, y: 85 },
+        { x: 245, y: 248 },
         { x: 425, y: 425 },
-        { x: 600, y: 95 }
+        { x: 602, y: 90 }
       ],
       enemies: [
-        { x: 245, y: 95, vx: 0, vy: 145, r: 15, chaseRange: 0 },
+        { x: 245, y: 110, vx: 0, vy: 145, r: 15, chaseRange: 0 },
         { x: 425, y: 360, vx: 0, vy: -155, r: 15, chaseRange: 110 },
-        { x: 600, y: 250, vx: 130, vy: 0, r: 16, chaseRange: 120 }
+        { x: 602, y: 210, vx: 0, vy: -130, r: 16, chaseRange: 120 }
       ]
     },
     {
@@ -66,28 +96,46 @@
       playerStart: { x: 55, y: 250 },
       gate: { x: 835, y: 215, w: 38, h: 70 },
       lanternRadius: 150,
+      paths: [
+        { id: "l3-start", x: 28, y: 215, w: 95, h: 70, type: "main", active: true },
+        { id: "l3-w-v", x: 75, y: 55, w: 52, h: 395, type: "alt", active: true },
+        { id: "l3-top-h", x: 75, y: 55, w: 350, h: 52, type: "alt", active: true },
+        { id: "l3-bot-h", x: 75, y: 398, w: 510, h: 52, type: "alt", active: true },
+        { id: "l3-c1-v", x: 215, y: 55, w: 52, h: 395, type: "main", active: true },
+        { id: "l3-mid-1", x: 115, y: 232, w: 120, h: 36, type: "narrow", active: true },
+        { id: "l3-c2-v", x: 365, y: 55, w: 52, h: 395, type: "main", active: true },
+        { id: "l3-mid-2", x: 255, y: 232, w: 125, h: 36, type: "narrow", active: true },
+        { id: "l3-c3-v", x: 530, y: 120, w: 54, h: 330, type: "alt", active: true },
+        { id: "l3-mid-3", x: 405, y: 232, w: 145, h: 36, type: "narrow", active: true },
+        { id: "l3-east-h", x: 570, y: 222, w: 170, h: 56, type: "main", active: true },
+        { id: "l3-exit", x: 720, y: 215, w: 155, h: 70, type: "main", active: true }
+      ],
+      blockedPaths: [
+        { x: 425, y: 55, w: 72, h: 52, label: "BLOCKED" },
+        { x: 685, y: 135, w: 52, h: 75, label: "BLOCKED" }
+      ],
       obstacles: [
-        { x: 155, y: 55, w: 44, h: 140 },
-        { x: 155, y: 305, w: 44, h: 140 },
-        { x: 305, y: 160, w: 52, h: 180 },
-        { x: 465, y: 45, w: 48, h: 135 },
-        { x: 465, y: 320, w: 48, h: 135 },
-        { x: 625, y: 145, w: 52, h: 210 },
-        { x: 755, y: 65, w: 42, h: 105 },
-        { x: 755, y: 330, w: 42, h: 105 }
+        { x: 145, y: 120, w: 48, h: 95 },
+        { x: 145, y: 285, w: 48, h: 95 },
+        { x: 290, y: 120, w: 52, h: 95 },
+        { x: 290, y: 285, w: 52, h: 95 },
+        { x: 445, y: 125, w: 52, h: 90 },
+        { x: 445, y: 285, w: 52, h: 90 },
+        { x: 615, y: 115, w: 52, h: 90 },
+        { x: 615, y: 295, w: 52, h: 110 }
       ],
       lanterns: [
-        { x: 100, y: 75 },
-        { x: 240, y: 430 },
-        { x: 390, y: 85 },
-        { x: 555, y: 425 },
+        { x: 100, y: 80 },
+        { x: 240, y: 424 },
+        { x: 390, y: 82 },
+        { x: 556, y: 424 },
         { x: 710, y: 250 }
       ],
       enemies: [
-        { x: 235, y: 110, vx: 0, vy: 165, r: 15, chaseRange: 110 },
-        { x: 390, y: 390, vx: 0, vy: -175, r: 15, chaseRange: 130 },
-        { x: 555, y: 110, vx: 0, vy: 180, r: 16, chaseRange: 140 },
-        { x: 715, y: 120, vx: 0, vy: 190, r: 17, chaseRange: 160 }
+        { x: 240, y: 120, vx: 0, vy: 165, r: 15, chaseRange: 110 },
+        { x: 390, y: 380, vx: 0, vy: -175, r: 15, chaseRange: 130 },
+        { x: 556, y: 150, vx: 0, vy: 170, r: 16, chaseRange: 140 },
+        { x: 700, y: 250, vx: 120, vy: 0, r: 17, chaseRange: 150 }
       ]
     }
   ];
@@ -213,8 +261,11 @@
     const template = LEVELS[index];
     activeLevel = {
       name: template.name,
+      playerStart: { ...template.playerStart },
       gate: { ...template.gate, open: false },
       lanternRadius: template.lanternRadius,
+      paths: template.paths.map((p) => ({ ...p })),
+      blockedPaths: template.blockedPaths.map((b) => ({ ...b })),
       obstacles: template.obstacles.map((o) => ({ ...o })),
       lanterns: template.lanterns.map((l) => ({ ...l, collected: false })),
       enemies: template.enemies.map((e) => ({ ...e }))
@@ -312,12 +363,12 @@
     const maxY = CANVAS_HEIGHT - player.r - 14;
 
     const nextX = clamp(player.x + dx * player.speed * dt, minBound, maxX);
-    if (!collidesWithObstacles(nextX, player.y, player.r)) {
+    if (isOnValidPath(nextX, player.y) && !collidesWithObstacles(nextX, player.y, player.r)) {
       player.x = nextX;
     }
 
     const nextY = clamp(player.y + dy * player.speed * dt, minBound, maxY);
-    if (!collidesWithObstacles(player.x, nextY, player.r)) {
+    if (isOnValidPath(player.x, nextY) && !collidesWithObstacles(player.x, nextY, player.r)) {
       player.y = nextY;
     }
   }
@@ -402,6 +453,16 @@
         gameState = GAME_STATES.VICTORY;
       }
     }
+  }
+
+  function isOnValidPath(px, py) {
+    for (const seg of activeLevel.paths) {
+      if (!seg.active) continue;
+      if (px >= seg.x && px <= seg.x + seg.w && py >= seg.y && py <= seg.y + seg.h) {
+        return true;
+      }
+    }
+    return false;
   }
 
   function collidesWithObstacles(cx, cy, r) {
@@ -495,19 +556,50 @@
   }
 
   function drawPathways() {
-    // Clearly visible moonlit stone/dirt pathways for navigation
-    ctx.fillStyle = "rgba(42, 54, 82, 0.24)";
-    ctx.fillRect(24, 218, CANVAS_WIDTH - 48, 64);
-    ctx.fillRect(24, 62, CANVAS_WIDTH - 48, 44);
-    ctx.fillRect(24, 396, CANVAS_WIDTH - 48, 44);
+    // Draw connected walkable cemetery routes
+    for (const seg of activeLevel.paths) {
+      if (!seg.active) continue;
 
-    // Subtle flagstones along the main path
-    ctx.strokeStyle = "rgba(135, 155, 195, 0.08)";
-    ctx.lineWidth = 1;
-    for (let x = 24; x < CANVAS_WIDTH - 24; x += 44) {
-      ctx.strokeRect(x, 222, 40, 26);
-      ctx.strokeRect(x + 12, 250, 40, 26);
+      ctx.fillStyle = seg.type === "narrow" ? "rgba(52, 66, 98, 0.34)" : "rgba(44, 56, 86, 0.30)";
+      ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+      ctx.strokeStyle = seg.type === "narrow" ? "rgba(130, 150, 200, 0.22)" : "rgba(110, 135, 185, 0.16)";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(seg.x, seg.y, seg.w, seg.h);
     }
+
+    // Draw blocked dead-end paths
+    for (const b of activeLevel.blockedPaths) {
+      ctx.fillStyle = "rgba(35, 18, 28, 0.55)";
+      ctx.fillRect(b.x, b.y, b.w, b.h);
+
+      ctx.strokeStyle = "rgba(165, 42, 42, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(b.x, b.y, b.w, b.h);
+
+      ctx.beginPath();
+      ctx.moveTo(b.x + 6, b.y + 6);
+      ctx.lineTo(b.x + b.w - 6, b.y + b.h - 6);
+      ctx.moveTo(b.x + b.w - 6, b.y + 6);
+      ctx.lineTo(b.x + 6, b.y + b.h - 6);
+      ctx.stroke();
+    }
+
+    // Clear START marker
+    const s = activeLevel.playerStart;
+    ctx.fillStyle = "rgba(104, 211, 145, 0.16)";
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, 18, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = "10px 'Courier New', monospace";
+    ctx.fillStyle = "#9ae6b4";
+    ctx.textAlign = "center";
+    ctx.fillText("START", s.x, s.y + 28);
+
+    // Clear EXIT label near gate
+    const g = activeLevel.gate;
+    ctx.fillStyle = g.open ? "#68d391" : "#fca5a5";
+    ctx.fillText("EXIT", g.x + g.w / 2, g.y - 8);
   }
 
   function drawAbandonedGraves() {
