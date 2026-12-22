@@ -259,12 +259,23 @@
 
   function loadLevel(index) {
     const template = LEVELS[index];
+    const shiftVariants = [
+      // Arrangement 0: All paths open except one alternating route
+      template.paths.map((p, i) => i % 3 !== 2),
+      // Arrangement 1: Shifts which alternative/narrow passages are open while keeping start->exit connected
+      template.paths.map((p, i) => p.type === "main" || i % 2 === 0)
+    ];
+
     activeLevel = {
       name: template.name,
       playerStart: { ...template.playerStart },
       gate: { ...template.gate, open: false },
       lanternRadius: template.lanternRadius,
-      paths: template.paths.map((p) => ({ ...p })),
+      paths: template.paths.map((p, i) => ({ ...p, active: shiftVariants[0][i] })),
+      shiftVariants,
+      shiftIndex: 0,
+      shiftInterval: 9.0,
+      shiftTimer: 9.0,
       blockedPaths: template.blockedPaths.map((b) => ({ ...b })),
       obstacles: template.obstacles.map((o) => ({ ...o })),
       lanterns: template.lanterns.map((l) => ({ ...l, collected: false })),
@@ -308,10 +319,50 @@
       player.invulnTimer -= dt;
     }
 
+    updateShiftingPaths(dt);
     updatePlayer(dt);
     updateLanterns();
     updateEnemies(dt);
     checkGate();
+  }
+
+  function updateShiftingPaths(dt) {
+    activeLevel.shiftTimer -= dt;
+    if (activeLevel.shiftTimer > 0) return;
+
+    activeLevel.shiftIndex = (activeLevel.shiftIndex + 1) % activeLevel.shiftVariants.length;
+    const nextArrangement = activeLevel.shiftVariants[activeLevel.shiftIndex];
+
+    activeLevel.paths.forEach((seg, i) => {
+      seg.active = nextArrangement[i];
+    });
+
+    activeLevel.shiftTimer = activeLevel.shiftInterval;
+    ensurePlayerOnValidPath();
+  }
+
+  function ensurePlayerOnValidPath() {
+    if (isOnValidPath(player.x, player.y)) return;
+
+    // Relocate player to the nearest point on any active path so they never get trapped
+    let bestDist = Infinity;
+    let bestX = activeLevel.playerStart.x;
+    let bestY = activeLevel.playerStart.y;
+
+    for (const seg of activeLevel.paths) {
+      if (!seg.active) continue;
+      const cx = clamp(player.x, seg.x + player.r, seg.x + seg.w - player.r);
+      const cy = clamp(player.y, seg.y + player.r, seg.y + seg.h - player.r);
+      const d = Math.hypot(cx - player.x, cy - player.y);
+      if (d < bestDist && !collidesWithObstacles(cx, cy, player.r)) {
+        bestDist = d;
+        bestX = cx;
+        bestY = cy;
+      }
+    }
+
+    player.x = bestX;
+    player.y = bestY;
   }
 
   function updateFog(dt) {
@@ -556,17 +607,40 @@
   }
 
   function drawPathways() {
-    // Draw connected walkable cemetery routes
-    for (const seg of activeLevel.paths) {
-      if (!seg.active) continue;
+    const isWarning = gameState === GAME_STATES.PLAYING && activeLevel.shiftTimer <= 2.5;
+    const nextIndex = (activeLevel.shiftIndex + 1) % activeLevel.shiftVariants.length;
+    const nextArrangement = activeLevel.shiftVariants[nextIndex];
+    const warnPulse = 0.35 + Math.abs(Math.sin(elapsedTime * 10)) * 0.45;
 
-      ctx.fillStyle = seg.type === "narrow" ? "rgba(52, 66, 98, 0.34)" : "rgba(44, 56, 86, 0.30)";
-      ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+    // Draw connected walkable cemetery routes & shifting warnings
+    activeLevel.paths.forEach((seg, i) => {
+      const willBeActive = nextArrangement[i];
 
-      ctx.strokeStyle = seg.type === "narrow" ? "rgba(130, 150, 200, 0.22)" : "rgba(110, 135, 185, 0.16)";
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(seg.x, seg.y, seg.w, seg.h);
-    }
+      if (seg.active) {
+        ctx.fillStyle = seg.type === "narrow" ? "rgba(52, 66, 98, 0.34)" : "rgba(44, 56, 86, 0.30)";
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+
+        if (isWarning && !willBeActive) {
+          // Warning: this path is about to close
+          ctx.fillStyle = `rgba(220, 38, 38, ${warnPulse * 0.28})`;
+          ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+          ctx.strokeStyle = `rgba(248, 113, 113, ${warnPulse})`;
+          ctx.lineWidth = 2;
+          ctx.strokeRect(seg.x, seg.y, seg.w, seg.h);
+        } else {
+          ctx.strokeStyle = seg.type === "narrow" ? "rgba(130, 150, 200, 0.22)" : "rgba(110, 135, 185, 0.16)";
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(seg.x, seg.y, seg.w, seg.h);
+        }
+      } else if (isWarning && willBeActive) {
+        // Warning: this path is about to open
+        ctx.fillStyle = `rgba(96, 165, 250, ${warnPulse * 0.18})`;
+        ctx.fillRect(seg.x, seg.y, seg.w, seg.h);
+        ctx.strokeStyle = `rgba(147, 197, 253, ${warnPulse})`;
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(seg.x, seg.y, seg.w, seg.h);
+      }
+    });
 
     // Draw blocked dead-end paths
     for (const b of activeLevel.blockedPaths) {
@@ -929,6 +1003,12 @@
     ctx.textAlign = "right";
     ctx.fillStyle = "#fca5a5";
     ctx.fillText(`Lives: ${player.lives}`, 872, 36);
+
+    if (gameState === GAME_STATES.PLAYING && activeLevel.shiftTimer <= 2.5) {
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#f87171";
+      ctx.fillText(`PATH SHIFT IN ${activeLevel.shiftTimer.toFixed(1)}s`, CANVAS_WIDTH / 2, 68);
+    }
   }
 
   function drawStateBanner() {
