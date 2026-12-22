@@ -116,6 +116,21 @@
 
   let activeLevel = null;
   let fogParticles = [];
+  let clouds = [];
+
+  const DEAD_TREES = [
+    { x: 42, y: 78, scale: 0.9 },
+    { x: 855, y: 92, scale: 0.85 },
+    { x: 46, y: 448, scale: 0.8 },
+    { x: 858, y: 442, scale: 0.95 }
+  ];
+
+  const ABANDONED_GRAVES = [
+    { x: 115, y: 38, tilt: -0.14 },
+    { x: 270, y: 462, tilt: 0.12 },
+    { x: 520, y: 36, tilt: -0.08 },
+    { x: 745, y: 462, tilt: 0.16 }
+  ];
 
   function init() {
     canvas = document.getElementById("gameCanvas");
@@ -159,14 +174,26 @@
 
   function createFogParticles() {
     fogParticles = [];
-    for (let i = 0; i < 36; i++) {
+    for (let i = 0; i < 42; i++) {
       fogParticles.push({
         x: Math.random() * CANVAS_WIDTH,
         y: Math.random() * CANVAS_HEIGHT,
-        r: 1.5 + Math.random() * 3,
-        vx: 8 + Math.random() * 14,
+        r: 2 + Math.random() * 4,
+        vx: 10 + Math.random() * 16,
         vy: -4 + Math.random() * 8,
-        alpha: 0.12 + Math.random() * 0.25
+        alpha: 0.1 + Math.random() * 0.22
+      });
+    }
+
+    clouds = [];
+    for (let i = 0; i < 6; i++) {
+      clouds.push({
+        x: Math.random() * CANVAS_WIDTH,
+        y: 22 + Math.random() * 68,
+        w: 110 + Math.random() * 90,
+        h: 22 + Math.random() * 16,
+        vx: 6 + Math.random() * 8,
+        alpha: 0.28 + Math.random() * 0.22
       });
     }
   }
@@ -240,6 +267,13 @@
       if (p.x > CANVAS_WIDTH + 10) p.x = -10;
       if (p.y < -10) p.y = CANVAS_HEIGHT + 10;
       if (p.y > CANVAS_HEIGHT + 10) p.y = -10;
+    }
+
+    for (const c of clouds) {
+      c.x += c.vx * dt;
+      if (c.x - c.w > CANVAS_WIDTH) {
+        c.x = -c.w;
+      }
     }
   }
 
@@ -386,46 +420,207 @@
   }
 
   function drawGround() {
-    ctx.fillStyle = "#10141c";
+    // Deep horror sky & cemetery ground gradient (black, dark grey, purple, night blue)
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    bgGrad.addColorStop(0, "#06070d");
+    bgGrad.addColorStop(0.22, "#131024");
+    bgGrad.addColorStop(0.45, "#0d1626");
+    bgGrad.addColorStop(1, "#090b12");
+    ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
-    // Subtle cemetery path tiles
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.03)";
-    ctx.lineWidth = 1;
-    for (let x = 0; x < CANVAS_WIDTH; x += 45) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, CANVAS_HEIGHT);
-      ctx.stroke();
-    }
-    for (let y = 0; y < CANVAS_HEIGHT; y += 45) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(CANVAS_WIDTH, y);
-      ctx.stroke();
-    }
+    drawMoonAndClouds();
+    drawPathways();
+    drawAbandonedGraves();
+    drawDeadTrees();
+    drawBrokenFences();
+  }
 
-    // Border fence
-    ctx.strokeStyle = "#2b3142";
-    ctx.lineWidth = 6;
-    ctx.strokeRect(6, 6, CANVAS_WIDTH - 12, CANVAS_HEIGHT - 12);
+  function drawMoonAndClouds() {
+    const moonX = 760;
+    const moonY = 58;
+
+    // Moon halo
+    const halo = ctx.createRadialGradient(moonX, moonY, 12, moonX, moonY, 115);
+    halo.addColorStop(0, "rgba(195, 215, 255, 0.35)");
+    halo.addColorStop(0.45, "rgba(95, 75, 155, 0.14)");
+    halo.addColorStop(1, "rgba(10, 12, 22, 0)");
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 115, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Full moon disc
+    ctx.fillStyle = "#dbe6ff";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Subtle moon craters
+    ctx.fillStyle = "rgba(130, 148, 185, 0.35)";
+    ctx.beginPath();
+    ctx.arc(moonX - 7, moonY - 5, 5, 0, Math.PI * 2);
+    ctx.arc(moonX + 8, moonY + 6, 4, 0, Math.PI * 2);
+    ctx.arc(moonX + 4, moonY - 9, 2.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Drifting dark clouds
+    for (const c of clouds) {
+      ctx.fillStyle = `rgba(18, 18, 32, ${c.alpha})`;
+      ctx.beginPath();
+      ctx.ellipse(c.x, c.y, c.w * 0.5, c.h * 0.5, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x - c.w * 0.25, c.y + 4, c.w * 0.32, c.h * 0.42, 0, 0, Math.PI * 2);
+      ctx.ellipse(c.x + c.w * 0.25, c.y + 3, c.w * 0.35, c.h * 0.4, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPathways() {
+    // Clearly visible moonlit stone/dirt pathways for navigation
+    ctx.fillStyle = "rgba(42, 54, 82, 0.24)";
+    ctx.fillRect(24, 218, CANVAS_WIDTH - 48, 64);
+    ctx.fillRect(24, 62, CANVAS_WIDTH - 48, 44);
+    ctx.fillRect(24, 396, CANVAS_WIDTH - 48, 44);
+
+    // Subtle flagstones along the main path
+    ctx.strokeStyle = "rgba(135, 155, 195, 0.08)";
+    ctx.lineWidth = 1;
+    for (let x = 24; x < CANVAS_WIDTH - 24; x += 44) {
+      ctx.strokeRect(x, 222, 40, 26);
+      ctx.strokeRect(x + 12, 250, 40, 26);
+    }
+  }
+
+  function drawAbandonedGraves() {
+    for (const g of ABANDONED_GRAVES) {
+      ctx.save();
+      ctx.translate(g.x, g.y);
+
+      // Ground shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(6, 12, 22, 7, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sunken dirt mound
+      ctx.fillStyle = "#1a1826";
+      ctx.beginPath();
+      ctx.ellipse(0, 8, 18, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tilted cross
+      ctx.rotate(g.tilt);
+      ctx.fillStyle = "#2b2f3d";
+      ctx.fillRect(-2, -16, 4, 22);
+      ctx.fillRect(-8, -11, 16, 4);
+
+      // Eerie glowing grave light
+      const glowPulse = 0.45 + Math.sin(elapsedTime * 3.5 + g.x) * 0.2;
+      const wisp = ctx.createRadialGradient(10, -4, 1, 10, -4, 14);
+      wisp.addColorStop(0, `rgba(125, 185, 255, ${glowPulse})`);
+      wisp.addColorStop(1, "rgba(85, 65, 175, 0)");
+      ctx.fillStyle = wisp;
+      ctx.beginPath();
+      ctx.arc(10, -4, 14, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.restore();
+    }
+  }
+
+  function drawDeadTrees() {
+    for (const t of DEAD_TREES) {
+      const sway = Math.sin(elapsedTime * 1.4 + t.x) * 2.2;
+      ctx.save();
+      ctx.translate(t.x, t.y);
+      ctx.scale(t.scale, t.scale);
+
+      // Tree shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      ctx.beginPath();
+      ctx.ellipse(-10, 6, 26, 8, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Gnarled trunk & bare branches
+      ctx.strokeStyle = "#181524";
+      ctx.lineWidth = 6;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, 6);
+      ctx.lineTo(0, -34);
+      ctx.stroke();
+
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(0, -18);
+      ctx.lineTo(-18 + sway, -38);
+      ctx.moveTo(0, -24);
+      ctx.lineTo(19 + sway, -44);
+      ctx.moveTo(-10 + sway * 0.5, -29);
+      ctx.lineTo(-24 + sway, -24);
+      ctx.stroke();
+
+      ctx.restore();
+    }
+  }
+
+  function drawBrokenFences() {
+    ctx.strokeStyle = "#262a38";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(8, 8, CANVAS_WIDTH - 16, CANVAS_HEIGHT - 16);
+
+    // Broken fence pickets along top and bottom borders
+    ctx.fillStyle = "#222533";
+    for (let x = 22; x < CANVAS_WIDTH - 20; x += 28) {
+      if ((x / 28) % 5 === 0) continue; // Missing broken picket gap
+      const tilt = ((x % 3) - 1) * 0.08;
+      ctx.save();
+      ctx.translate(x, 10);
+      ctx.rotate(tilt);
+      ctx.fillRect(-2, -6, 4, 12);
+      ctx.restore();
+
+      ctx.save();
+      ctx.translate(x, CANVAS_HEIGHT - 10);
+      ctx.rotate(-tilt);
+      ctx.fillRect(-2, -6, 4, 12);
+      ctx.restore();
+    }
   }
 
   function drawObstacles() {
     for (const obs of activeLevel.obstacles) {
-      ctx.fillStyle = "#1f2430";
+      // Realistic directional shadow cast away from the moon
+      ctx.fillStyle = "rgba(3, 4, 9, 0.62)";
+      ctx.fillRect(obs.x - 8, obs.y + 8, obs.w, obs.h);
+
+      // Tombstone body
+      const stoneGrad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y + obs.h);
+      stoneGrad.addColorStop(0, "#2b3040");
+      stoneGrad.addColorStop(1, "#181b26");
+      ctx.fillStyle = stoneGrad;
       ctx.fillRect(obs.x, obs.y, obs.w, obs.h);
 
-      ctx.strokeStyle = "#394154";
+      ctx.strokeStyle = "#3f475e";
       ctx.lineWidth = 2;
       ctx.strokeRect(obs.x, obs.y, obs.w, obs.h);
 
       // Tombstone cross detail
-      ctx.fillStyle = "#2d3444";
+      ctx.fillStyle = "#343b4e";
       const midX = obs.x + obs.w / 2;
       const midY = obs.y + obs.h / 2;
-      ctx.fillRect(midX - 2, midY - 12, 4, 24);
-      ctx.fillRect(midX - 8, midY - 5, 16, 4);
+      ctx.fillRect(midX - 2, midY - 14, 4, 28);
+      ctx.fillRect(midX - 9, midY - 6, 18, 4);
+
+      // Subtle glowing wisp near tombstone base
+      const glow = 0.22 + Math.sin(elapsedTime * 3 + obs.x) * 0.12;
+      const wisp = ctx.createRadialGradient(obs.x + obs.w / 2, obs.y + obs.h - 6, 1, obs.x + obs.w / 2, obs.y + obs.h - 6, 18);
+      wisp.addColorStop(0, `rgba(130, 110, 220, ${glow})`);
+      wisp.addColorStop(1, "rgba(130, 110, 220, 0)");
+      ctx.fillStyle = wisp;
+      ctx.beginPath();
+      ctx.arc(obs.x + obs.w / 2, obs.y + obs.h - 6, 18, 0, Math.PI * 2);
+      ctx.fill();
     }
   }
 
@@ -510,8 +705,17 @@
   }
 
   function drawFog() {
+    // Drifting low-lying mist bands
+    const mistOffset = (elapsedTime * 18) % CANVAS_WIDTH;
+    ctx.fillStyle = "rgba(110, 125, 175, 0.06)";
+    ctx.beginPath();
+    ctx.ellipse(mistOffset, 150, 180, 26, 0, 0, Math.PI * 2);
+    ctx.ellipse(mistOffset - CANVAS_WIDTH, 150, 180, 26, 0, 0, Math.PI * 2);
+    ctx.ellipse((mistOffset * 0.7) % CANVAS_WIDTH, 370, 210, 30, 0, 0, Math.PI * 2);
+    ctx.fill();
+
     for (const p of fogParticles) {
-      ctx.fillStyle = `rgba(180, 195, 215, ${p.alpha})`;
+      ctx.fillStyle = `rgba(155, 175, 220, ${p.alpha})`;
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
       ctx.fill();
