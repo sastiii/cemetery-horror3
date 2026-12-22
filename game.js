@@ -6,6 +6,7 @@
 
   const GAME_STATES = {
     TITLE: "title",
+    LEVEL_INTRO: "level_intro",
     PLAYING: "playing",
     LEVEL_CLEAR: "level_clear",
     GAME_OVER: "game_over",
@@ -21,6 +22,8 @@
       lanternRadius: 185,
       protectionCharges: 3,
       timeLimit: 75,
+      shiftInterval: 9.0,
+      requireAllSwitches: false,
       paths: [
         { id: "l1-start", x: 30, y: 215, w: 120, h: 70, type: "main", active: true },
         { id: "l1-top-v", x: 115, y: 55, w: 56, h: 170, type: "alt", active: true },
@@ -66,6 +69,9 @@
       lanternRadius: 165,
       protectionCharges: 2,
       timeLimit: 90,
+      shiftInterval: 6.5,
+      requireAllSwitches: true,
+      introText: "Faster shifting paths, hidden routes & 2 switches required to unlock the exit.",
       paths: [
         { id: "l2-start", x: 28, y: 395, w: 135, h: 68, type: "main", active: true },
         { id: "l2-west-v", x: 70, y: 60, w: 56, h: 350, type: "alt", active: true },
@@ -118,6 +124,8 @@
       lanternRadius: 150,
       protectionCharges: 1,
       timeLimit: 105,
+      shiftInterval: 5.0,
+      requireAllSwitches: true,
       paths: [
         { id: "l3-start", x: 28, y: 215, w: 95, h: 70, type: "main", active: true },
         { id: "l3-w-v", x: 75, y: 55, w: 52, h: 395, type: "alt", active: true },
@@ -270,6 +278,8 @@
       if ((key === " " || key === "enter") && gameState === GAME_STATES.LEVEL_CLEAR) {
         currentLevelIndex += 1;
         loadLevel(currentLevelIndex);
+        gameState = LEVELS[currentLevelIndex].introText ? GAME_STATES.LEVEL_INTRO : GAME_STATES.PLAYING;
+      } else if ((key === " " || key === "enter") && gameState === GAME_STATES.LEVEL_INTRO) {
         gameState = GAME_STATES.PLAYING;
       }
 
@@ -348,8 +358,10 @@
       paths: template.paths.map((p, i) => ({ ...p, active: shiftVariants[0][i] })),
       shiftVariants,
       shiftIndex: 0,
-      shiftInterval: 9.0,
-      shiftTimer: 9.0,
+      shiftInterval: template.shiftInterval,
+      shiftTimer: template.shiftInterval,
+      requireAllSwitches: template.requireAllSwitches,
+      introText: template.introText || "",
       blockedPaths: template.blockedPaths.map((b) => ({ ...b })),
       obstacles: template.obstacles.map((o) => ({ ...o })),
       lanterns: template.lanterns.map((l) => ({ ...l, collected: false })),
@@ -629,7 +641,8 @@
       }
     }
 
-    if (remaining === 0) {
+    const switchesReady = !activeLevel.requireAllSwitches || activeLevel.switches.every((s) => s.activated);
+    if (remaining === 0 && switchesReady) {
       activeLevel.gate.open = true;
     }
   }
@@ -1398,7 +1411,13 @@
   }
 
   function drawStateBanner() {
-    if (gameState === GAME_STATES.LEVEL_CLEAR) {
+    if (gameState === GAME_STATES.LEVEL_INTRO) {
+      drawCenteredBanner(
+        activeLevel.name.toUpperCase(),
+        `${activeLevel.introText}  Press SPACE or ENTER to begin`,
+        "#93c5fd"
+      );
+    } else if (gameState === GAME_STATES.LEVEL_CLEAR) {
       drawCenteredBanner(
         "LEVEL COMPLETED",
         `Time: ${levelTimer.toFixed(1)}s  |  Score: ${score}  |  Press SPACE or ENTER to continue`,
