@@ -126,6 +126,8 @@
       timeLimit: 105,
       shiftInterval: 5.0,
       requireAllSwitches: true,
+      requireOrderedSwitches: true,
+      introText: "Complex shifting paths, 4 wraiths & ordered switches (#1 -> #2) to unlock the final exit.",
       paths: [
         { id: "l3-start", x: 28, y: 215, w: 95, h: 70, type: "main", active: true },
         { id: "l3-w-v", x: 75, y: 55, w: 52, h: 395, type: "alt", active: true },
@@ -174,8 +176,8 @@
         { x: 645, y: 250, r: 28, active: true, timer: 2.2, cycleInterval: 5.2 }
       ],
       switches: [
-        { x: 100, y: 250, r: 16, targetPathIds: ["l3-mid-1"], activated: false, anim: 0, label: "Abyss Lever" },
-        { x: 390, y: 250, r: 16, targetPathIds: ["l3-mid-3"], activated: false, anim: 0, label: "Crypt Mechanism" }
+        { x: 100, y: 250, r: 16, order: 1, targetPathIds: ["l3-mid-1"], activated: false, anim: 0, label: "Abyss Lever #1" },
+        { x: 390, y: 250, r: 16, order: 2, targetPathIds: ["l3-mid-3"], activated: false, anim: 0, label: "Crypt Mechanism #2" }
       ]
     }
   ];
@@ -361,6 +363,7 @@
       shiftInterval: template.shiftInterval,
       shiftTimer: template.shiftInterval,
       requireAllSwitches: template.requireAllSwitches,
+      requireOrderedSwitches: Boolean(template.requireOrderedSwitches),
       introText: template.introText || "",
       blockedPaths: template.blockedPaths.map((b) => ({ ...b })),
       obstacles: template.obstacles.map((o) => ({ ...o })),
@@ -559,6 +562,13 @@
     for (const sw of activeLevel.switches) {
       const dist = Math.hypot(player.x - sw.x, player.y - sw.y);
       if (dist <= player.r + sw.r + 16) {
+        if (activeLevel.requireOrderedSwitches && sw.order > 1 && !sw.activated) {
+          const prevDone = activeLevel.switches.some((s) => s.order === sw.order - 1 && s.activated);
+          if (!prevDone) {
+            showFeedback(`ACTIVATE SWITCH #${sw.order - 1} FIRST!`);
+            return;
+          }
+        }
         sw.activated = !sw.activated;
         if (!sw.scored) {
           sw.scored = true;
@@ -1056,7 +1066,7 @@
         ctx.font = "bold 11px 'Courier New', monospace";
         ctx.fillStyle = "#fde047";
         ctx.textAlign = "center";
-        ctx.fillText("[E] Toggle", 0, -20);
+        ctx.fillText(sw.order ? `[E] #${sw.order}` : "[E] Toggle", 0, -20);
       }
 
       ctx.restore();
