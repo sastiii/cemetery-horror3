@@ -48,6 +48,10 @@
       enemies: [
         { x: 375, y: 130, vx: 0, vy: 115, r: 15, chaseRange: 0 },
         { x: 605, y: 370, vx: 0, vy: -125, r: 15, chaseRange: 0 }
+      ],
+      ghostZones: [
+        { x: 265, y: 250, r: 26, active: false, timer: 2.5, cycleInterval: 5.5 },
+        { x: 495, y: 82, r: 28, active: true, timer: 3.0, cycleInterval: 6.0 }
       ]
     },
     {
@@ -89,6 +93,11 @@
         { x: 245, y: 110, vx: 0, vy: 145, r: 15, chaseRange: 0 },
         { x: 425, y: 360, vx: 0, vy: -155, r: 15, chaseRange: 110 },
         { x: 602, y: 210, vx: 0, vy: -130, r: 16, chaseRange: 120 }
+      ],
+      ghostZones: [
+        { x: 185, y: 425, r: 28, active: false, timer: 2.0, cycleInterval: 5.0 },
+        { x: 315, y: 248, r: 26, active: true, timer: 2.8, cycleInterval: 5.2 },
+        { x: 525, y: 248, r: 28, active: false, timer: 3.5, cycleInterval: 5.5 }
       ]
     },
     {
@@ -136,6 +145,12 @@
         { x: 390, y: 380, vx: 0, vy: -175, r: 15, chaseRange: 130 },
         { x: 556, y: 150, vx: 0, vy: 170, r: 16, chaseRange: 140 },
         { x: 700, y: 250, vx: 120, vy: 0, r: 17, chaseRange: 150 }
+      ],
+      ghostZones: [
+        { x: 175, y: 250, r: 25, active: false, timer: 2.0, cycleInterval: 4.8 },
+        { x: 315, y: 250, r: 25, active: true, timer: 2.5, cycleInterval: 4.8 },
+        { x: 475, y: 250, r: 26, active: false, timer: 3.0, cycleInterval: 5.0 },
+        { x: 645, y: 250, r: 28, active: true, timer: 2.2, cycleInterval: 5.2 }
       ]
     }
   ];
@@ -279,7 +294,8 @@
       blockedPaths: template.blockedPaths.map((b) => ({ ...b })),
       obstacles: template.obstacles.map((o) => ({ ...o })),
       lanterns: template.lanterns.map((l) => ({ ...l, collected: false })),
-      enemies: template.enemies.map((e) => ({ ...e }))
+      enemies: template.enemies.map((e) => ({ ...e })),
+      ghostZones: template.ghostZones.map((gz) => ({ ...gz }))
     };
 
     player.x = template.playerStart.x;
@@ -320,6 +336,7 @@
     }
 
     updateShiftingPaths(dt);
+    updateGhostZones(dt);
     updatePlayer(dt);
     updateLanterns();
     updateEnemies(dt);
@@ -421,6 +438,27 @@
     const nextY = clamp(player.y + dy * player.speed * dt, minBound, maxY);
     if (isOnValidPath(player.x, nextY) && !collidesWithObstacles(player.x, nextY, player.r)) {
       player.y = nextY;
+    }
+  }
+
+  function updateGhostZones(dt) {
+    for (const gz of activeLevel.ghostZones) {
+      gz.timer -= dt;
+      if (gz.timer <= 0) {
+        gz.active = !gz.active;
+        gz.timer = gz.cycleInterval;
+      }
+
+      if (gz.active && player.invulnTimer <= 0) {
+        const dist = Math.hypot(player.x - gz.x, player.y - gz.y);
+        if (dist < player.r + gz.r - 4) {
+          player.lives -= 1;
+          player.invulnTimer = 1.4;
+          if (player.lives <= 0) {
+            gameState = GAME_STATES.GAME_OVER;
+          }
+        }
+      }
     }
   }
 
@@ -539,6 +577,7 @@
 
   function render() {
     drawGround();
+    drawGhostZones();
     drawGate();
     drawObstacles();
     drawLanterns();
@@ -806,6 +845,71 @@
       ctx.beginPath();
       ctx.arc(obs.x + obs.w / 2, obs.y + obs.h - 6, 18, 0, Math.PI * 2);
       ctx.fill();
+    }
+  }
+
+  function drawGhostZones() {
+    for (const gz of activeLevel.ghostZones) {
+      const isWarning = !gz.active && gz.timer <= 1.8;
+      const pulse = Math.sin(elapsedTime * 7 + gz.x) * 3;
+
+      ctx.save();
+      ctx.translate(gz.x, gz.y);
+
+      if (gz.active) {
+        // Active dangerous ghost zone: glowing ectoplasmic mist & supernatural aura
+        const mistGrad = ctx.createRadialGradient(0, 0, 4, 0, 0, gz.r + 10 + pulse);
+        mistGrad.addColorStop(0, "rgba(168, 85, 247, 0.65)");
+        mistGrad.addColorStop(0.55, "rgba(56, 189, 248, 0.35)");
+        mistGrad.addColorStop(1, "rgba(139, 92, 246, 0)");
+        ctx.fillStyle = mistGrad;
+        ctx.beginPath();
+        ctx.arc(0, 0, gz.r + 10 + pulse, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(192, 132, 252, 0.85)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, gz.r, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Swirling supernatural wisps
+        for (let i = 0; i < 3; i++) {
+          const angle = elapsedTime * 2.8 + (i * Math.PI * 2) / 3;
+          const wx = Math.cos(angle) * (gz.r * 0.55);
+          const wy = Math.sin(angle) * (gz.r * 0.55);
+          ctx.fillStyle = "rgba(224, 242, 254, 0.8)";
+          ctx.beginPath();
+          ctx.arc(wx, wy, 3, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      } else if (isWarning) {
+        // Warning animation before ghost zone activates
+        const warnAlpha = 0.35 + Math.abs(Math.sin(elapsedTime * 12)) * 0.5;
+        ctx.fillStyle = `rgba(192, 132, 252, ${warnAlpha * 0.25})`;
+        ctx.beginPath();
+        ctx.arc(0, 0, gz.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = `rgba(244, 114, 182, ${warnAlpha})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.arc(0, 0, gz.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      } else {
+        // Inactive ghost zone: subtle dormant ring
+        ctx.strokeStyle = "rgba(148, 163, 184, 0.22)";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 5]);
+        ctx.beginPath();
+        ctx.arc(0, 0, gz.r, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.restore();
     }
   }
 
