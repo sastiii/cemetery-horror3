@@ -20,6 +20,7 @@
       gate: { x: 830, y: 215, w: 38, h: 70 },
       lanternRadius: 185,
       protectionCharges: 3,
+      timeLimit: 75,
       paths: [
         { id: "l1-start", x: 30, y: 215, w: 120, h: 70, type: "main", active: true },
         { id: "l1-top-v", x: 115, y: 55, w: 56, h: 170, type: "alt", active: true },
@@ -64,6 +65,7 @@
       gate: { x: 830, y: 55, w: 38, h: 70 },
       lanternRadius: 165,
       protectionCharges: 2,
+      timeLimit: 90,
       paths: [
         { id: "l2-start", x: 28, y: 395, w: 135, h: 68, type: "main", active: true },
         { id: "l2-west-v", x: 70, y: 60, w: 56, h: 350, type: "alt", active: true },
@@ -115,6 +117,7 @@
       gate: { x: 835, y: 215, w: 38, h: 70 },
       lanternRadius: 150,
       protectionCharges: 1,
+      timeLimit: 105,
       paths: [
         { id: "l3-start", x: 28, y: 215, w: 95, h: 70, type: "main", active: true },
         { id: "l3-w-v", x: 75, y: 55, w: 52, h: 395, type: "alt", active: true },
@@ -173,6 +176,11 @@
   let ctx;
   let titleScreenEl;
   let startBtnEl;
+  let endScreenEl;
+  let endEyebrowEl;
+  let endTitleEl;
+  let endScoreEl;
+  let restartBtnEl;
 
   let gameState = GAME_STATES.TITLE;
   let currentLevelIndex = 0;
@@ -224,6 +232,11 @@
     ctx = canvas.getContext("2d");
     titleScreenEl = document.getElementById("title-screen");
     startBtnEl = document.getElementById("start-btn");
+    endScreenEl = document.getElementById("end-screen");
+    endEyebrowEl = document.getElementById("end-eyebrow");
+    endTitleEl = document.getElementById("end-title");
+    endScoreEl = document.getElementById("end-score");
+    restartBtnEl = document.getElementById("restart-btn");
 
     canvas.width = CANVAS_WIDTH;
     canvas.height = CANVAS_HEIGHT;
@@ -238,6 +251,7 @@
 
   function bindEvents() {
     startBtnEl.addEventListener("click", startNewGame);
+    restartBtnEl.addEventListener("click", startNewGame);
 
     window.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
@@ -306,6 +320,15 @@
     loadLevel(currentLevelIndex);
     gameState = GAME_STATES.PLAYING;
     titleScreenEl.classList.remove("active");
+    endScreenEl.classList.remove("active");
+  }
+
+  function triggerEndScreen(isVictory, reason) {
+    gameState = isVictory ? GAME_STATES.VICTORY : GAME_STATES.GAME_OVER;
+    endEyebrowEl.textContent = isVictory ? "VICTORY" : "GAME OVER";
+    endTitleEl.textContent = reason;
+    endScoreEl.textContent = `Final Score: ${score}`;
+    endScreenEl.classList.add("active");
   }
 
   function loadLevel(index) {
@@ -343,7 +366,7 @@
     player.protectionCooldown = 0;
     feedbackMessage = "";
     feedbackTimer = 0;
-    levelTimer = 0;
+    levelTimer = template.timeLimit;
   }
 
   function gameLoop(timestamp) {
@@ -364,7 +387,12 @@
       return;
     }
 
-    levelTimer += dt;
+    levelTimer -= dt;
+    if (levelTimer <= 0) {
+      levelTimer = 0;
+      triggerEndScreen(false, "TIME EXPIRED");
+      return;
+    }
 
     if (player.invulnTimer > 0) {
       player.invulnTimer -= dt;
@@ -520,6 +548,11 @@
       const dist = Math.hypot(player.x - sw.x, player.y - sw.y);
       if (dist <= player.r + sw.r + 16) {
         sw.activated = !sw.activated;
+        if (!sw.scored) {
+          sw.scored = true;
+          score += 50;
+          showFeedback("SWITCH ACTIVATED (+50)");
+        }
         for (const seg of activeLevel.paths) {
           if (sw.targetPathIds.includes(seg.id)) {
             seg.active = !seg.active;
@@ -572,9 +605,11 @@
         const dist = Math.hypot(player.x - gz.x, player.y - gz.y);
         if (dist < player.r + gz.r - 4) {
           player.lives -= 1;
+          score = Math.max(0, score - 35);
           player.invulnTimer = 1.4;
+          showFeedback("GHOST ZONE HIT! (-35)");
           if (player.lives <= 0) {
-            gameState = GAME_STATES.GAME_OVER;
+            triggerEndScreen(false, "CONSUMED BY THE DARK");
           }
         }
       }
@@ -641,9 +676,11 @@
 
       if (player.invulnTimer <= 0 && player.protectionTimer <= 0 && distToPlayer < player.r + enemy.r - 2) {
         player.lives -= 1;
+        score = Math.max(0, score - 35);
         player.invulnTimer = 1.4;
+        showFeedback("CAUGHT BY A WRAITH! (-35)");
         if (player.lives <= 0) {
-          gameState = GAME_STATES.GAME_OVER;
+          triggerEndScreen(false, "CONSUMED BY THE DARK");
         }
       }
     }
@@ -654,12 +691,12 @@
 
     const g = activeLevel.gate;
     if (circleRectCollide(player.x, player.y, player.r, g.x, g.y, g.w, g.h)) {
-      const timeBonus = Math.max(100, 500 - Math.floor(levelTimer * 10));
-      score += timeBonus;
+      const timeBonus = Math.floor(levelTimer * 10);
+      score += 200 + timeBonus;
       if (currentLevelIndex < LEVELS.length - 1) {
         gameState = GAME_STATES.LEVEL_CLEAR;
       } else {
-        gameState = GAME_STATES.VICTORY;
+        triggerEndScreen(true, "YOU ESCAPED THE CEMETERY");
       }
     }
   }
@@ -1299,7 +1336,7 @@
     ctx.font = "13px 'Courier New', monospace";
     ctx.fillStyle = "#e4e2dd";
     ctx.textAlign = "left";
-    ctx.fillText(activeLevel.name, 26, 36);
+    ctx.fillText(`Lv ${currentLevelIndex + 1}/3: ${activeLevel.name.replace(/^Level \d+:\s*/, "")}`, 26, 36);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#fbbf24";
@@ -1308,8 +1345,8 @@
     ctx.fillStyle = activeLevel.gate.open ? "#68d391" : "#f87171";
     ctx.fillText(activeLevel.gate.open ? "Gate: OPEN" : "Gate: LOCKED", 505, 36);
 
-    ctx.fillStyle = "#93c5fd";
-    ctx.fillText(`Time: ${levelTimer.toFixed(1)}s`, 635, 36);
+    ctx.fillStyle = levelTimer <= 15 ? "#ef4444" : "#93c5fd";
+    ctx.fillText(`Time: ${Math.ceil(levelTimer)}s`, 635, 36);
 
     ctx.fillStyle = "#fcd34d";
     ctx.fillText(`Score: ${score}`, 745, 36);

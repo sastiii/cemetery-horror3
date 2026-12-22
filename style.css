@@ -83,7 +83,8 @@ body {
   margin-bottom: 30px;
 }
 
-#start-btn {
+#start-btn,
+#restart-btn {
   background: linear-gradient(180deg, #7a161b 0%, #4d0d11 100%);
   color: #f3efe6;
   border: 1px solid #a8282e;
@@ -97,13 +98,15 @@ body {
   transition: transform 0.15s ease, box-shadow 0.2s ease, background 0.2s ease;
 }
 
-#start-btn:hover {
+#start-btn:hover,
+#restart-btn:hover {
   background: linear-gradient(180deg, #961b22 0%, #631116 100%);
   box-shadow: 0 0 28px rgba(185, 32, 40, 0.7);
   transform: translateY(-2px);
 }
 
-#start-btn:active {
+#start-btn:active,
+#restart-btn:active {
   transform: translateY(0);
 }
 
