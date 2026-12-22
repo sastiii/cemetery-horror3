@@ -10,7 +10,7 @@
   <div id="game-container">
     <canvas id="gameCanvas" width="900" height="500"></canvas>
 
-    <!-- Horror-themed Title Screen -->
+    <!-- Horror-themed Main Menu -->
     <div id="title-screen" class="overlay active">
       <div class="title-content">
         <p class="eyebrow">SURVIVAL HORROR</p>
@@ -18,12 +18,49 @@
         <p class="subtitle">
           Gather the lost soul lanterns. Evade the wandering wraiths. Escape before the dark consumes you.
         </p>
-        <button id="start-btn" type="button">Start Game</button>
-        <div class="controls-hint">
-          <span>Move: <strong>WASD</strong> or <strong>Arrow Keys</strong></span>
-          <span>Switch: <strong>E</strong></span>
-          <span>Ward: <strong>Q</strong></span>
+        <div class="menu-buttons">
+          <button id="start-btn" class="menu-btn primary" type="button">Play Game</button>
+          <button id="instructions-btn" class="menu-btn" type="button">Instructions</button>
+          <button id="level-select-btn" class="menu-btn" type="button">Level Selection</button>
+          <button id="exit-btn" class="menu-btn" type="button">Exit Game</button>
         </div>
+      </div>
+    </div>
+
+    <!-- Instructions Screen -->
+    <div id="instructions-screen" class="overlay">
+      <div class="title-content panel-wide">
+        <p class="eyebrow">SURVIVAL GUIDE</p>
+        <h2 class="panel-title">Instructions</h2>
+        <div class="instructions-grid">
+          <div class="inst-item"><strong>WASD / Arrows</strong><span>Move along lit cemetery paths</span></div>
+          <div class="inst-item"><strong>E Key</strong><span>Activate levers &amp; mechanisms</span></div>
+          <div class="inst-item"><strong>Q Key</strong><span>Activate Soul Ward protection</span></div>
+          <div class="inst-item"><strong>Objective</strong><span>Collect Soul Lanterns &amp; unlock EXIT</span></div>
+          <div class="inst-item"><strong>Hazards</strong><span>Avoid Wraiths &amp; active Ghost Zones</span></div>
+          <div class="inst-item"><strong>Shifting Paths</strong><span>Watch for red/blue warnings</span></div>
+        </div>
+        <button id="inst-back-btn" class="menu-btn" type="button">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Level Selection Screen -->
+    <div id="level-select-screen" class="overlay">
+      <div class="title-content panel-wide">
+        <p class="eyebrow">CHOOSE YOUR PATH</p>
+        <h2 class="panel-title">Level Selection</h2>
+        <div id="level-list" class="level-list"></div>
+        <button id="level-back-btn" class="menu-btn" type="button">Back to Menu</button>
+      </div>
+    </div>
+
+    <!-- Exit Screen -->
+    <div id="exit-screen" class="overlay">
+      <div class="title-content">
+        <p class="eyebrow">FAREWELL</p>
+        <h2 class="panel-title">Thanks for Playing</h2>
+        <p class="subtitle">The cemetery gates await your return.</p>
+        <button id="exit-return-btn" class="menu-btn" type="button">Return to Menu</button>
       </div>
     </div>
 
@@ -33,7 +70,10 @@
         <p id="end-eyebrow" class="eyebrow">GAME OVER</p>
         <h2 id="end-title" class="game-title">CONSUMED BY THE DARK</h2>
         <p id="end-score" class="subtitle">Final Score: 0</p>
-        <button id="restart-btn" type="button">Restart</button>
+        <div class="menu-buttons row">
+          <button id="restart-btn" class="menu-btn primary" type="button">Restart</button>
+          <button id="end-menu-btn" class="menu-btn" type="button">Main Menu</button>
+        </div>
       </div>
     </div>
   </div>

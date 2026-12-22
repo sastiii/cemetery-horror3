@@ -186,11 +186,17 @@
   let ctx;
   let titleScreenEl;
   let startBtnEl;
+  let instructionsScreenEl;
+  let levelSelectScreenEl;
+  let exitScreenEl;
+  let levelListEl;
   let endScreenEl;
   let endEyebrowEl;
   let endTitleEl;
   let endScoreEl;
   let restartBtnEl;
+
+  let unlockedLevel = Number(localStorage.getItem("cemeteryPathUnlockedLevel") || "0");
 
   let gameState = GAME_STATES.TITLE;
   let currentLevelIndex = 0;
@@ -242,6 +248,10 @@
     ctx = canvas.getContext("2d");
     titleScreenEl = document.getElementById("title-screen");
     startBtnEl = document.getElementById("start-btn");
+    instructionsScreenEl = document.getElementById("instructions-screen");
+    levelSelectScreenEl = document.getElementById("level-select-screen");
+    exitScreenEl = document.getElementById("exit-screen");
+    levelListEl = document.getElementById("level-list");
     endScreenEl = document.getElementById("end-screen");
     endEyebrowEl = document.getElementById("end-eyebrow");
     endTitleEl = document.getElementById("end-title");
@@ -260,8 +270,22 @@
   }
 
   function bindEvents() {
-    startBtnEl.addEventListener("click", startNewGame);
+    startBtnEl.addEventListener("click", () => startLevel(0));
     restartBtnEl.addEventListener("click", startNewGame);
+
+    document.getElementById("instructions-btn").addEventListener("click", () => showOverlay(instructionsScreenEl));
+    document.getElementById("inst-back-btn").addEventListener("click", () => showOverlay(titleScreenEl));
+    document.getElementById("level-select-btn").addEventListener("click", () => {
+      renderLevelSelect();
+      showOverlay(levelSelectScreenEl);
+    });
+    document.getElementById("level-back-btn").addEventListener("click", () => showOverlay(titleScreenEl));
+    document.getElementById("exit-btn").addEventListener("click", () => showOverlay(exitScreenEl));
+    document.getElementById("exit-return-btn").addEventListener("click", () => showOverlay(titleScreenEl));
+    document.getElementById("end-menu-btn").addEventListener("click", () => {
+      gameState = GAME_STATES.TITLE;
+      showOverlay(titleScreenEl);
+    });
 
     window.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
@@ -325,14 +349,39 @@
     }
   }
 
-  function startNewGame() {
+  function showOverlay(targetEl) {
+    [titleScreenEl, instructionsScreenEl, levelSelectScreenEl, exitScreenEl, endScreenEl].forEach((el) => {
+      el.classList.toggle("active", el === targetEl);
+    });
+  }
+
+  function renderLevelSelect() {
+    levelListEl.innerHTML = "";
+    LEVELS.forEach((lvl, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "level-card";
+      const isUnlocked = idx <= unlockedLevel;
+      btn.disabled = !isUnlocked;
+      btn.innerHTML = `<span>${lvl.name}</span><span class="level-badge">${isUnlocked ? "UNLOCKED" : "LOCKED"}</span>`;
+      if (isUnlocked) {
+        btn.addEventListener("click", () => startLevel(idx));
+      }
+      levelListEl.appendChild(btn);
+    });
+  }
+
+  function startLevel(index) {
     player.lives = 3;
     score = 0;
-    currentLevelIndex = 0;
+    currentLevelIndex = index;
     loadLevel(currentLevelIndex);
-    gameState = GAME_STATES.PLAYING;
-    titleScreenEl.classList.remove("active");
-    endScreenEl.classList.remove("active");
+    showOverlay(null);
+    gameState = LEVELS[currentLevelIndex].introText ? GAME_STATES.LEVEL_INTRO : GAME_STATES.PLAYING;
+  }
+
+  function startNewGame() {
+    startLevel(0);
   }
 
   function triggerEndScreen(isVictory, reason) {
@@ -716,6 +765,10 @@
     if (circleRectCollide(player.x, player.y, player.r, g.x, g.y, g.w, g.h)) {
       const timeBonus = Math.floor(levelTimer * 10);
       score += 200 + timeBonus;
+      if (currentLevelIndex + 1 > unlockedLevel && currentLevelIndex + 1 < LEVELS.length) {
+        unlockedLevel = currentLevelIndex + 1;
+        localStorage.setItem("cemeteryPathUnlockedLevel", String(unlockedLevel));
+      }
       if (currentLevelIndex < LEVELS.length - 1) {
         gameState = GAME_STATES.LEVEL_CLEAR;
       } else {
