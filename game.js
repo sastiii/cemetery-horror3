@@ -1579,36 +1579,38 @@
     const collected = activeLevel.lanterns.filter((l) => l.collected).length;
     const total = activeLevel.lanterns.length;
 
-    ctx.fillStyle = "rgba(8, 10, 16, 0.72)";
-    ctx.fillRect(14, 14, 872, 34);
+    // Clean two-row HUD bar inside 900x500
+    ctx.fillStyle = "rgba(8, 10, 18, 0.84)";
+    ctx.fillRect(12, 10, 876, 52);
+    ctx.strokeStyle = "rgba(71, 85, 105, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.strokeRect(12, 10, 876, 52);
 
-    ctx.font = "13px 'Courier New', monospace";
-    ctx.fillStyle = "#e4e2dd";
+    ctx.font = "bold 13px 'Courier New', monospace";
     ctx.textAlign = "left";
-    ctx.fillText(`Lv ${currentLevelIndex + 1}/3: ${activeLevel.name.replace(/^Level \d+:\s*/, "")}`, 26, 36);
+    ctx.fillStyle = "#f1f5f9";
+    ctx.fillText(`Lv ${currentLevelIndex + 1}/3: ${activeLevel.name.replace(/^Level \d+:\s*/, "")}`, 24, 30);
 
     ctx.textAlign = "center";
     ctx.fillStyle = "#fbbf24";
-    ctx.fillText(`Lanterns: ${collected}/${total}`, 365, 36);
+    ctx.fillText(`Lanterns: ${collected}/${total}`, 365, 30);
 
     ctx.fillStyle = activeLevel.gate.open ? "#68d391" : "#f87171";
-    ctx.fillText(activeLevel.gate.open ? "Gate: OPEN" : "Gate: LOCKED", 505, 36);
+    ctx.fillText(activeLevel.gate.open ? "Gate: OPEN" : "Gate: LOCKED", 520, 30);
 
     ctx.fillStyle = levelTimer <= 15 ? "#ef4444" : "#93c5fd";
-    ctx.fillText(`Time: ${Math.ceil(levelTimer)}s`, 635, 36);
-
-    ctx.fillStyle = "#fcd34d";
-    ctx.fillText(`Score: ${score}`, 745, 36);
+    ctx.fillText(`Time: ${Math.ceil(levelTimer)}s`, 665, 30);
 
     ctx.textAlign = "right";
-    ctx.fillStyle = "#fca5a5";
-    ctx.fillText(`Lives: ${player.lives}`, 872, 36);
+    ctx.fillStyle = "#fcd34d";
+    ctx.fillText(`Score: ${score}`, 874, 30);
 
     const activeSwitches = activeLevel.switches.filter((s) => s.activated).length;
-    ctx.textAlign = "left";
     ctx.font = "12px 'Courier New', monospace";
-    ctx.fillStyle = "#a7f3d0";
-    ctx.fillText(`Switches: ${activeSwitches}/${activeLevel.switches.length}`, 26, 56);
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#fca5a5";
+    const hearts = "♥ ".repeat(Math.max(0, player.lives)).trim() || "0";
+    ctx.fillText(`Health: ${hearts}`, 24, 51);
 
     ctx.fillStyle = player.protectionCharges > 0 ? "#38bdf8" : "#64748b";
     const wardStatus =
@@ -1617,7 +1619,14 @@
         : player.protectionCooldown > 0
           ? `Ward [Q]: ${player.protectionCharges} (CD)`
           : `Ward [Q]: ${player.protectionCharges}`;
-    ctx.fillText(wardStatus, 165, 56);
+    ctx.fillText(wardStatus, 200, 51);
+
+    ctx.fillStyle = "#a7f3d0";
+    ctx.fillText(`Switches: ${activeSwitches}/${activeLevel.switches.length}`, 430, 51);
+
+    ctx.textAlign = "right";
+    ctx.fillStyle = "#94a3b8";
+    ctx.fillText("[M] Main Menu", 874, 51);
 
     if (feedbackTimer > 0 && feedbackMessage) {
       ctx.textAlign = "center";
