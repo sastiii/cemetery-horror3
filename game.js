@@ -8,6 +8,7 @@
     TITLE: "title",
     LEVEL_INTRO: "level_intro",
     PLAYING: "playing",
+    PAUSED: "paused",
     LEVEL_CLEAR: "level_clear",
     GAME_OVER: "game_over",
     VICTORY: "victory"
@@ -360,7 +361,15 @@
         tryActivateProtection();
       }
 
-      if (key === "m" && (gameState === GAME_STATES.PLAYING || gameState === GAME_STATES.LEVEL_INTRO || gameState === GAME_STATES.LEVEL_CLEAR)) {
+      if (key === "p" || key === "escape") {
+        if (gameState === GAME_STATES.PLAYING) {
+          gameState = GAME_STATES.PAUSED;
+        } else if (gameState === GAME_STATES.PAUSED) {
+          gameState = GAME_STATES.PLAYING;
+        }
+      }
+
+      if (key === "m" && (gameState === GAME_STATES.PLAYING || gameState === GAME_STATES.PAUSED || gameState === GAME_STATES.LEVEL_INTRO || gameState === GAME_STATES.LEVEL_CLEAR)) {
         gameState = GAME_STATES.TITLE;
         showOverlay(titleScreenEl);
       }
@@ -1662,6 +1671,8 @@
         `${activeLevel.introText}  Press SPACE or ENTER to begin`,
         "#93c5fd"
       );
+    } else if (gameState === GAME_STATES.PAUSED) {
+      drawCenteredBanner("PAUSED", "Press P or ESC to resume  |  Press M for Main Menu", "#93c5fd");
     } else if (gameState === GAME_STATES.LEVEL_CLEAR) {
       drawCenteredBanner(
         "LEVEL COMPLETED",
