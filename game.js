@@ -242,6 +242,7 @@
   let activeLevel = null;
   let fogParticles = [];
   let clouds = [];
+  let cachedBgGrad = null;
 
   const DEAD_TREES = [
     { x: 42, y: 78, scale: 0.9 },
@@ -275,6 +276,12 @@
 
     canvas.width = CANVAS_WIDTH;
     canvas.height = CANVAS_HEIGHT;
+
+    cachedBgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
+    cachedBgGrad.addColorStop(0, "#06070d");
+    cachedBgGrad.addColorStop(0.22, "#131024");
+    cachedBgGrad.addColorStop(0.45, "#0d1626");
+    cachedBgGrad.addColorStop(1, "#090b12");
 
     createFogParticles();
     bindEvents();
@@ -981,13 +988,7 @@
   }
 
   function drawGround() {
-    // Deep horror sky & cemetery ground gradient (black, dark grey, purple, night blue)
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, CANVAS_HEIGHT);
-    bgGrad.addColorStop(0, "#06070d");
-    bgGrad.addColorStop(0.22, "#131024");
-    bgGrad.addColorStop(0.45, "#0d1626");
-    bgGrad.addColorStop(1, "#090b12");
-    ctx.fillStyle = bgGrad;
+    ctx.fillStyle = cachedBgGrad;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
 
     drawMoonAndClouds();
