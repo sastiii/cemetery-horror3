@@ -359,6 +359,11 @@
       if (key === "q" && gameState === GAME_STATES.PLAYING) {
         tryActivateProtection();
       }
+
+      if (key === "m" && (gameState === GAME_STATES.PLAYING || gameState === GAME_STATES.LEVEL_INTRO || gameState === GAME_STATES.LEVEL_CLEAR)) {
+        gameState = GAME_STATES.TITLE;
+        showOverlay(titleScreenEl);
+      }
     });
 
     window.addEventListener("keyup", (e) => {
