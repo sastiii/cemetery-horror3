@@ -235,6 +235,8 @@
 
   let feedbackMessage = "";
   let feedbackTimer = 0;
+  let damageFlashTimer = 0;
+  let shiftFlashTimer = 0;
 
   let activeLevel = null;
   let fogParticles = [];
@@ -522,6 +524,12 @@
     if (feedbackTimer > 0) {
       feedbackTimer -= dt;
     }
+    if (damageFlashTimer > 0) {
+      damageFlashTimer = Math.max(0, damageFlashTimer - dt);
+    }
+    if (shiftFlashTimer > 0) {
+      shiftFlashTimer = Math.max(0, shiftFlashTimer - dt);
+    }
 
     updateShiftingPaths(dt);
     updateSwitches(dt);
@@ -544,6 +552,7 @@
     });
 
     activeLevel.shiftTimer = activeLevel.shiftInterval;
+    shiftFlashTimer = 0.45;
     ensurePlayerOnValidPath();
     playPathShift();
   }
@@ -672,6 +681,7 @@
           }
         }
         sw.activated = !sw.activated;
+        sw.burstTimer = 0.5;
         if (!sw.scored) {
           sw.scored = true;
           score += 50;
@@ -693,6 +703,9 @@
     for (const sw of activeLevel.switches) {
       const target = sw.activated ? 1 : 0;
       sw.anim += (target - sw.anim) * Math.min(1, dt * 10);
+      if (sw.burstTimer > 0) {
+        sw.burstTimer = Math.max(0, sw.burstTimer - dt);
+      }
     }
   }
 
@@ -801,6 +814,7 @@
           player.lives -= 1;
           score = Math.max(0, score - 35);
           player.invulnTimer = 1.4;
+          damageFlashTimer = 0.45;
           showFeedback("GHOST ZONE HIT! (-35)");
           if (player.lives <= 0) {
             triggerEndScreen(false, "CONSUMED BY THE DARK");
@@ -877,6 +891,7 @@
         player.lives -= 1;
         score = Math.max(0, score - 35);
         player.invulnTimer = 1.4;
+        damageFlashTimer = 0.45;
         showFeedback("CAUGHT BY A WRAITH! (-35)");
         if (player.lives <= 0) {
           triggerEndScreen(false, "CONSUMED BY THE DARK");
@@ -1175,10 +1190,11 @@
   }
 
   function drawObstacles() {
+    const shadowShift = Math.sin(elapsedTime * 0.6) * 2.5;
     for (const obs of activeLevel.obstacles) {
-      // Realistic directional shadow cast away from the moon
+      // Realistic moving directional shadow cast away from the moon
       ctx.fillStyle = "rgba(3, 4, 9, 0.62)";
-      ctx.fillRect(obs.x - 8, obs.y + 8, obs.w, obs.h);
+      ctx.fillRect(obs.x - 8 + shadowShift, obs.y + 8, obs.w, obs.h);
 
       // Tombstone body
       const stoneGrad = ctx.createLinearGradient(obs.x, obs.y, obs.x + obs.w, obs.y + obs.h);
@@ -1241,6 +1257,16 @@
       ctx.arc(0, -13, 3.5, 0, Math.PI * 2);
       ctx.fill();
       ctx.restore();
+
+      // Switch activation burst ring
+      if (sw.burstTimer > 0) {
+        const progress = 1 - sw.burstTimer / 0.5;
+        ctx.strokeStyle = `rgba(104, 211, 145, ${1 - progress})`;
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, 12 + progress * 22, 0, Math.PI * 2);
+        ctx.stroke();
+      }
 
       // Interaction indicator when player is nearby
       if (isNearby && gameState === GAME_STATES.PLAYING) {
@@ -1526,6 +1552,20 @@
 
     ctx.fillStyle = mask;
     ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+
+    // Lightweight screen-edge feedback vignettes (damage, protection, path shift)
+    if (damageFlashTimer > 0) {
+      ctx.fillStyle = `rgba(220, 38, 38, ${damageFlashTimer * 0.55})`;
+      ctx.fillRect(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT);
+    } else if (player.protectionTimer > 0) {
+      ctx.strokeStyle = "rgba(56, 189, 248, 0.35)";
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, CANVAS_WIDTH - 8, CANVAS_HEIGHT - 8);
+    } else if (shiftFlashTimer > 0) {
+      ctx.strokeStyle = `rgba(168, 85, 247, ${shiftFlashTimer * 0.65})`;
+      ctx.lineWidth = 6;
+      ctx.strokeRect(3, 3, CANVAS_WIDTH - 6, CANVAS_HEIGHT - 6);
+    }
   }
 
   function drawHUD() {
